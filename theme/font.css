@@ -1,0 +1,4 @@
+/* Shell UI font (waybar, wofi, swaync). kitty sets its own in kitty/kitty.conf. */
+* {
+    font-family: "FiraCode Nerd Font", "Symbols Nerd Font", sans-serif;
+}

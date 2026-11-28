@@ -1,24 +1,57 @@
-* {
-  font-size: 14px;
+/* swaync on the shared palette: the stock theme does the layout, this only
+   recolours it. Variables first; the rules below are the ones the stock
+   theme colours through an RGB triple (--noti-bg), which a palette name
+   cannot fill. */
+
+@import url("file:///etc/xdg/swaync/style.css");
+@import url("../theme/colors.css");
+@import url("../theme/font.css");
+
+:root {
+  --cc-bg: alpha(@base, 0.88);
+  --noti-border-color: alpha(@surface1, 0.8);
+  --noti-bg-darker: @mantle;
+  --noti-bg-hover: @surface1;
+  --noti-bg-focus: alpha(@surface1, 0.6);
+  --noti-bg-alt: @surface0;
+  --noti-close-bg: alpha(@surface2, 0.6);
+  --noti-close-bg-hover: @surface2;
+  --text-color: @text;
+  --text-color-disabled: @overlay0;
+  --bg-selected: @accent;
+  --border-radius: 10px;
+  --font-size-body: 13px;
+  --font-size-summary: 14px;
+  --notification-icon-size: 48px;
 }
 
-.notification {
-  background: rgba(30, 30, 30, 0.95);
-  border-radius: 5px;
-  margin: 6px;
-  padding: 10px;
+.notification-row .notification-background .notification,
+.notification-row .notification-background .notification .notification-default-action .notification-content .inline-reply .inline-reply-button {
+  background: alpha(@base, 0.9);
 }
 
-.summary {
+.notification-group.collapsed .notification-row .notification {
+  background-color: @base;
+}
+
+.notification-row .notification-background .notification.critical {
+  border: 1px solid @danger;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary {
+  color: @accent;
   font-weight: bold;
-  color: rgba(202, 151, 33, 1);
 }
 
-.body {
-  color: #e0e0e0;
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  color: @subtext1;
 }
 
 .control-center {
-  background: rgba(30, 30, 30, 0.95);
-  border-radius: 5px;
+  border: 1px solid alpha(@surface1, 0.8);
+}
+
+/* Keyboard focus ring in the accent instead of GTK's blue. */
+*:focus-visible {
+  outline-color: alpha(@accent, 0.6);
 }

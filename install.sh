@@ -25,6 +25,9 @@ declare -A DOTFILES=(
     ["configs/air.toml"]="$HOME/.air.toml"
     ["configs/gtk-3.0/bookmarks"]="$HOME/.config/gtk-3.0/bookmarks"
     ["configs/gtk-3.0/settings.ini"]="$HOME/.config/gtk-3.0/settings.ini"
+    ["configs/gtk-4.0/settings.ini"]="$HOME/.config/gtk-4.0/settings.ini"
+    # Shared palette; app configs import it through this path (wofi, kitty, swaync)
+    ["theme"]="$HOME/.config/theme"
     ["configs/OrcaSlicer/user/default/filament"]="$HOME/.config/OrcaSlicer/user/default/filament"
     ["configs/OrcaSlicer/user/default/machine"]="$HOME/.config/OrcaSlicer/user/default/machine"
     ["configs/OrcaSlicer/user/default/process"]="$HOME/.config/OrcaSlicer/user/default/process"
@@ -54,6 +57,7 @@ declare -A DOTFILES=(
     ["configs/pandoc/typst-boxes.lua"]="$HOME/.local/share/pandoc/filters/typst-boxes.lua"
     ["configs/fontconfig/fonts.conf"]="$HOME/.config/fontconfig/fonts.conf"
     ["configs/radian"]="$HOME/.config/radian"
+    ["configs/starship.toml"]="$HOME/.config/starship.toml"
 )
 
 # Files COPIED rather than symlinked, because the app rewrites them with
@@ -74,6 +78,7 @@ declare -A SEED_FILES=(
     ["configs/ardour9/ui_config"]="$HOME/.config/ardour9/ui_config"
     ["configs/dolphin-emu/Dolphin.ini"]="$HOME/.config/dolphin-emu/Dolphin.ini"
     ["configs/torrent-tui/settings.json"]="$HOME/.config/torrent-tui/settings.json"
+    ["configs/qt6ct/qt6ct.conf"]="$HOME/.config/qt6ct/qt6ct.conf"
 )
 
 # User-level runit services. Only `run` and `log/run` are symlinked into each
@@ -588,6 +593,14 @@ for src in "${!SEED_FILES[@]}"; do
     echo " Seeding: $src -> $target"
     cp "$DOTFILES_DIR/$src" "$target"
 done
+
+# libadwaita ignores settings.ini for dark mode and GTK4 reads the cursor from
+# here too: both come from the gsettings the portal serves.
+echo "Applying GNOME interface settings..."
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
+gsettings set org.gnome.desktop.interface cursor-theme catppuccin-mocha-peach-cursors
+gsettings set org.gnome.desktop.interface cursor-size 24
 
 echo "Symlinking user runit services..."
 for svc in "${USER_RUNIT_SERVICES[@]}"; do

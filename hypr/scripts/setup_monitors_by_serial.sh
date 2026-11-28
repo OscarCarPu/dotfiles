@@ -3,7 +3,7 @@
 # This ensures correct monitor positioning regardless of KVM port swapping
 set -euo pipefail
 
-# Monitor serials — match labels in hyprland.conf desc: rules
+# Monitor serials — match labels in hypr/modules/monitors.lua desc: rules
 LEFT_SERIAL="LXLEE0524282"     # left:   Acer Technologies Acer V226HQL
 MIDDLE_SERIAL="PC3M665802149"  # middle: Microstep MSI MP275G (rotated 90°)
 # main: eDP-1 (BOE 0x07D8) — identified by name, has no serial
@@ -54,11 +54,11 @@ fi
 #
 # Rules target `desc:` (EDID), never the port name: an eval'd rule outlives
 # the output, and Hyprland picks the most recently added matching rule. A
-# leftover "DVI-I-2 at 0x840" rule beat the parked desc: rule in hyprland.lua
+# leftover "DVI-I-2 at 0x840" rule beat the parked desc: rule in hypr/modules/monitors.lua
 # on the next re-dock, landing the monitor on top of eDP-1 (which sits at
 # 0x840 while undocked) and firing the overlap warning; with the evdi ports
 # swapping between docks it could even inherit the other monitor's rotation.
-# Absent monitors get their parked rule (same as hyprland.lua) re-applied so
+# Absent monitors get their parked rule (same as hypr/modules/monitors.lua) re-applied so
 # a stale docked position can never be what greets the next connect.
 LEFT_DESC="desc:Acer Technologies Acer V226HQL $LEFT_SERIAL"
 MIDDLE_DESC="desc:Microstep MSI MP275G $MIDDLE_SERIAL"

@@ -1,11 +1,15 @@
-/* Catppuccin Mocha — wofi 1.5.3 */
+/* Launcher — wofi 1.5.3, colours from theme/colors.css.
+   wofi loads its CSS as a string, so relative imports would resolve against
+   the caller's working directory: the paths have to be absolute. */
+
+@import url("file:///home/ocp/.config/theme/colors.css");
+@import url("file:///home/ocp/.config/theme/font.css");
 
 window {
     margin: 0;
-    background-color: #1e1e2e;
-    border: 2px solid #fab387;
-    border-radius: 12px;
-    font-family: "FiraCode Nerd Font", "Symbols Nerd Font", sans-serif;
+    background-color: alpha(@base, 0.92);
+    border: 2px solid @accent;
+    border-radius: 10px;
     font-size: 13px;
 }
 
@@ -21,13 +25,13 @@ window {
     margin: 0 0 10px 0;
     padding: 6px 12px;
     border: none;
-    border-radius: 8px;
-    background-color: #313244;
-    color: #cdd6f4;
+    border-radius: 6px;
+    background-color: @surface0;
+    color: @text;
 }
 
 #input image {
-    color: #cdd6f4;
+    color: @text;
 }
 
 #scroll {
@@ -44,7 +48,7 @@ window {
 
 #text {
     margin: 0 0 0 8px;
-    color: #cdd6f4;
+    color: @text;
 }
 
 #img {
@@ -60,10 +64,10 @@ window {
 
 #entry:selected,
 #entry:focus {
-    background-color: #45475a;
+    background-color: @surface1;
     outline: none;
 }
 
 #entry:selected #text {
-    color: #fab387;
+    color: @accent;
 }

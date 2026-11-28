@@ -48,18 +48,19 @@ update() {
     shown="$outputs"
     stop_clock
     [[ "$outputs" == "[]" ]] && return
-    # Inherits the clock module settings from the main bar config; the
-    # negative top margin cancels the main bar's exclusive zone so the clock
-    # lands where it normally is.
-    jq -n --argjson o "$outputs" --arg inc "$WAYBAR_DIR/config.jsonc" '{
+    # Inherits the clock module settings and the bar geometry from the main
+    # bar config. The main bar reserves height + margin-top, so a margin of
+    # -height cancels that reservation down to the main bar's own margin and
+    # the clock lands exactly where it normally is.
+    jq -n --argjson o "$outputs" --arg inc "$WAYBAR_DIR/config.jsonc" \
+        --slurpfile geo "$WAYBAR_DIR/geometry.json" '{
         include: [$inc],
         name: "fullscreen-clock",
         output: $o,
         layer: "overlay",
         exclusive: false,
         passthrough: true,
-        "margin-top": -26,
-        height: 26,
+        "margin-top": -$geo[0].height,
         "modules-left": [],
         "modules-center": ["clock"],
         "modules-right": []

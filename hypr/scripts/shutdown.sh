@@ -48,6 +48,7 @@ PROMPT="System"
 [ "$DL_GB" -ge "$DL_LIMIT_GB" ] && PROMPT="System — ~/downloads at ${DL_GB} GB, clean it"
 
 CHOICE=$(wofi --dmenu --allow-markup --prompt "$PROMPT" --cache-file /dev/null \
+    --style "$HOME/.config/wofi/power.css" --width 380 \
     --lines "$(grep -c '' <<< "$MENU")" --insensitive <<< "$MENU" 2>/dev/null)
 
 # Match on the label alone. Labels are unique and contain no double space,

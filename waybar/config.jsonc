@@ -1,5 +1,8 @@
 // -*- mode: jsonc -*-
 {
+    // Bar size and margins live in geometry.json so fullscreen_clock.sh can
+    // read them with jq (this file is JSONC, jq cannot parse it).
+    "include": ["~/.dotfiles/waybar/geometry.json"],
     "layer": "top",
     "position": "top",
     "modules-left": [
@@ -63,7 +66,7 @@
         "format-alt": "{:%d-%m-%Y %H:%M:%S}",
     },
     "cpu": {
-        "format": "{usage}% ",
+        "format": " {usage}%",
         "tooltip": true,
         "interval": 2
     },

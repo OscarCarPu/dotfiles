@@ -146,7 +146,7 @@ echo 'artix-ocp'         > /etc/hostname
 ```
 
 `KEYMAP=es` in `vconsole.conf` only covers the TTY. Hyprland's layout is set
-separately in `hypr/hyprland.lua` (`kb_layout = "es"`), so both need to agree.
+separately in `hypr/modules/input.lua` (`kb_layout = "es"`), so both need to agree.
 
 ### 1.8 initramfs
 
@@ -381,7 +381,7 @@ Nothing in the repo can do these; they are the real cost of a rebuild.
 | **LibreWolf profile** | Sync account | Sign in; `user.js` and the AutoFirma CA are handled by `install.sh` |
 | **FNMT certificate** | `~/docs/personal/fnmt-cert/` | Comes back with Seafile; import into LibreWolf by hand |
 | **App logins** | — | Discord, Spotify |
-| **Monitor layout** | `hypr/hyprland.lua` | Matched by EDID serial. Different monitors ⇒ edit the `hl.monitor` blocks; the catch-all keeps unknown outputs off-screen instead of overlapping |
+| **Monitor layout** | `hypr/modules/monitors.lua` | Matched by EDID serial. Different monitors ⇒ edit the `hl.monitor` blocks; the catch-all keeps unknown outputs off-screen instead of overlapping |
 | **Bootloader default** | Arch's GRUB | `grub-set-default 'Artix Linux (on /dev/nvme0n1pX)'` from Arch |
 
 ### If the hardware is different
@@ -389,7 +389,7 @@ Nothing in the repo can do these; they are the real cost of a rebuild.
 The repo assumes this laptop in four places. Grep before trusting a new
 machine:
 
-- `hypr/hyprland.lua` — monitors by EDID serial, `eDP-1` as the internal panel
+- `hypr/modules/monitors.lua` — monitors by EDID serial, `eDP-1` as the internal panel
 - `hypr/scripts/setup_monitors_by_serial.sh` — same serials
 - `hypr/scripts/brightness.sh` — `intel_backlight`
 - `home/Makefile` — hardcoded `/home/ocp` paths

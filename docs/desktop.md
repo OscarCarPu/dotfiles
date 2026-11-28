@@ -10,7 +10,7 @@ Package list lives in [`packages.md`](packages.md).
 
 ## Keybindings
 
-Modifier `mainMod = "SUPER"`. Source: [`hypr/hyprland.lua`](../hypr/hyprland.lua).
+Modifier `mainMod = "SUPER"`. Source: [`hypr/modules/binds.lua`](../hypr/modules/binds.lua).
 
 > **Config format:** hyprlang (`hyprland.conf`) is deprecated since Hyprland
 > 0.55. The config is now Lua — see [Config format](#config-format) below.
@@ -161,14 +161,41 @@ Gotchas found during the port:
 
 ## Theme & visuals
 
-Unified [Catppuccin Mocha](https://catppuccin.com/palette) palette across
-the desktop layer — the same hex values appear in:
+[Catppuccin Mocha](https://catppuccin.com/palette), accent `peach`, defined
+**once** in [`theme/colors.css`](../theme/colors.css) — palette plus the
+semantic roles (`accent`, `accent-alt`, `danger`, `warning`, `success`).
+Retheming means editing that file (and its two mirrors below), not the apps.
 
-- `hypr/hyprland.lua` — active border gradient (`peach` → `blue`),
-  `dim_inactive`, soft `shadow`
-- `waybar/style.css` — module accents and the `tooltip` border
-- `wofi/style.css` — launcher window border + selected-entry color
-- `swaync/` — notification panel
+| Consumer | How it gets the palette |
+|---|---|
+| Hyprland (`hypr/modules/look.lua`) | `require("palette")` — `theme/palette.lua` parses `colors.css` (`p.rgb("accent")`, `p.rgba("surface1", 0.67)`) |
+| waybar, swaync | `@import url("../theme/colors.css")` + `theme/font.css` |
+| wofi | same, but **absolute** `file:///home/ocp/.config/theme/…` URLs: wofi loads CSS as a string, so relative imports resolve against the caller's cwd |
+| kitty | `include ../theme/kitty.conf` (mirror of the palette in kitty's format) |
+| bash prompt | starship, `configs/starship.toml` (mirror under `[palettes.catppuccin_mocha]`) |
+| Qt6 apps | qt6ct (`QT_QPA_PLATFORMTHEME=qt6ct`) → `theme/qt6ct-colors.conf` (mirror) |
+| nvim | NvChad `catppuccin` theme in `nvim/lua/chadrc.lua` |
+
+`install.sh` links `theme/` to `~/.config/theme`, which is the path the app
+configs import from. `qt6ct.conf` is seeded, not linked (qt6ct rewrites it).
+
+Shared conventions:
+
+- **Radius scale** — 10px for windows and popups (Hyprland `rounding`, the
+  bar, wofi, swaync), 6px for inner elements (bar pills, entries, buttons).
+  GTK3 CSS has no variables, so it is applied by hand; `palette.lua` exposes
+  it as `p.radius`.
+- **Waybar colour rule** — modules are neutral `surface0` pills with coloured
+  text. A coloured *background* means "look at this" (DND, muted, battery
+  low, disconnected, performance governor) and nothing else uses one.
+- **Blur** — one `hl.layer_rule` in `look.lua` frosts waybar, wofi and both
+  swaync surfaces; `ignore_alpha = 0.5` keeps transparent margins unblurred.
+  kitty runs at `background_opacity 0.92` so windows show it too.
+- **Cursor** — `catppuccin-mocha-peach-cursors`, size 24: `hl.env` in
+  `look.lua`, both GTK `settings.ini` files, and the gsettings `install.sh`
+  applies (libadwaita reads dark mode and cursor only from there).
+- **Power menu** — `wofi/power.css` imports the launcher style and swaps the
+  border to `danger`.
 
 GTK apps (and wofi's icon column) follow `Papirus-Dark` via
 [`configs/gtk-3.0/settings.ini`](../configs/gtk-3.0/settings.ini). Without
@@ -178,7 +205,7 @@ pixelated inside wofi.
 ### Waybar lifecycle
 
 Waybar runs as a **runit user service** (`runit/user/waybar/`) instead of
-an autostart entry in `hyprland.lua`. Two reasons:
+an autostart entry in `hypr/modules/autostart.lua`. Two reasons:
 
 - The runit run script waits for `$XDG_RUNTIME_DIR/wayland-N` and a live
   Hyprland IPC signature before launching, so an exec-once race against
@@ -193,15 +220,18 @@ SVDIR=~/.local/share/runit/sv sv restart waybar
 tail -f ~/.local/share/runit/sv/waybar/log/main/current
 ```
 
-### Window gaps
+### Window gaps and bar geometry
 
-`gaps_out = { top = 10, right = 5, bottom = 10, left = 5 }` in
-`hypr/hyprland.lua`. The 5px gutters on the sides make tiled windows align
-almost flush with the full-width waybar; vertical gaps stay at 10px so the
-bar visibly floats above the tiling area. The Lua type is `css_gaps` — an
-integer, or a table with any of `top`/`right`/`bottom`/`left`, so the old
-"comma syntax vs spaces" footgun is gone. Verify with
-`hyprctl getoption general:gaps_out -j` (prints `"css": "10 5 10 5"`).
+`gaps_in = 5`, `gaps_out = { top = 10, right = 5, bottom = 10, left = 5 }`
+in `hypr/modules/look.lua`. The bar floats 4px from the top with the same
+5px side margins, so its edges line up with tiled windows.
+
+The bar's `height` and margins live in
+[`waybar/geometry.json`](../waybar/geometry.json), pulled into
+`config.jsonc` with `include`. It is plain JSON on purpose:
+`fullscreen_clock.sh` reads `height` with `jq` to place the overlay clock.
+The main bar reserves `height + margin-top`, so the overlay's
+`margin-top = -height` lands it exactly on the bar.
 
 ## Power menu (Super+V)
 

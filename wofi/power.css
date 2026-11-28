@@ -1,0 +1,16 @@
+/* Power menu (hypr/scripts/shutdown.sh): the launcher style, framed in the
+   danger colour and with taller rows. */
+
+@import url("file:///home/ocp/.config/wofi/style.css");
+
+window {
+    border-color: @danger;
+}
+
+#entry {
+    padding: 8px 12px;
+}
+
+#entry:selected #text {
+    color: @danger;
+}

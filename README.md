@@ -14,7 +14,8 @@ An Artix Hyprland configuration for my daily computer.
 
 - `bash/`: Bash login + interactive files (`.bash_profile`, `.bashrc`)
 - `home/`: Files that live at the root of `$HOME` (e.g. `Makefile`)
-- `hypr/`: Hyprland configuration
+- `hypr/`: Hyprland configuration (`hyprland.lua` loads one module per concern from `hypr/modules/`)
+- `theme/`: Shared palette (`colors.css`) and font, imported by Hyprland, waybar, wofi, swaync, kitty and qt6ct
 - `nvim/`: Neovim configuration
 - `waybar/`: Waybar configuration
 - `wofi/`: Wofi launcher styling

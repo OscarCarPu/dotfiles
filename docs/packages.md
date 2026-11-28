@@ -199,12 +199,16 @@ Driverless IPP queue for the network Epson ET-3850 — see
 - `wofi` — launcher and power menu UI
 - `wlogout` — alt logout UI
 - `kitty` — terminal
+- `starship` — bash prompt on the shared palette (`configs/starship.toml`, init in `bash/.bashrc`)
 - `swaybg` — wallpaper backend
 - `awww` — wallpaper rotator (runit `set-wallpaper` service uses it)
 - `brightnessctl` — backlight control, called from waybar/keybinds
 - `grim`, `slurp`, `wl-clipboard` — screenshot pipeline
 - `cliphist` — clipboard history (paired with `wofi` via `SUPER + SHIFT + V`)
 - `papirus-icon-theme` — vector icons used by GTK apps and wofi (set in `configs/gtk-3.0/settings.ini`)
+- `catppuccin-cursors-mocha` (AUR) — cursor theme (`catppuccin-mocha-peach-cursors`), set in
+  `hypr/modules/look.lua`, the GTK `settings.ini` files and gsettings by `install.sh`
+- `qt6ct` — dark Qt6 palette from `theme/qt6ct-colors.conf` (`QT_QPA_PLATFORMTHEME=qt6ct` in `look.lua`)
 - `socat`, `jq` — used by `monitor_watcher.sh` to consume Hyprland's event socket
 - `inotify-tools` — filesystem watcher (`inotifywait`)
 - `elogind-runit` — `loginctl poweroff/reboot`, polkit, seat mgmt (pulls `elogind` as a dep)
@@ -371,7 +375,9 @@ echo 'test' | pandoc -o /tmp/t.pdf   # exits 0 and writes a PDF, or names the mi
   silently on every run and no platform was ever installed. Reinstall those
   three and run `sdkmanager` by hand if you ever build Android apps
 - `android-udev` — udev rules so non-root users (in `adbusers`) can reach connected devices
-- `openscad` — programmers' 3D CAD modeller. The BOSL2 library is vendored
+- `openscad-git` (AUR) — programmers' 3D CAD modeller. The dev build, not the
+  2021.01 release: it links Qt6 (so qt6ct themes it) and ships the much faster
+  Manifold backend. The BOSL2 library is vendored
   as a git submodule under `configs/OpenSCAD/libraries/BOSL2` and the whole
   `configs/OpenSCAD/libraries` dir is symlinked to
   `~/.local/share/OpenSCAD/libraries` by `install.sh`, so any `.scad` can
