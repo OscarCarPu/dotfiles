@@ -2,19 +2,23 @@
 -- through unicode placeholders (the technique snacks.image and image.nvim use): the buffer holds
 -- one line per terminal row of the page, so nvim itself scrolls, clips and pans it, instantly.
 -- Pages near the window are rasterised ahead by a few parallel pdftoppm jobs (a quick low-res
--- pass first, then the sharp one), far pages are dropped again.
+-- pass first, then the sharp one), far pages are dropped again. Rasters stay uncompressed (PPM)
+-- and kitty reads their pixels straight from the file: no PNG is ever encoded or decoded.
 local M = {}
+local ffi = require "ffi"
+local bit = require "bit"
 
 ---@class pdfview.Page
 ---@field level number 0 nothing drawn, 1 low-res, 2 sharp
 ---@field busy? boolean
 ---@field failed? string version of the PDF that could not be rendered
----@field img? snacks.Image
----@field png? string
+---@field id? number kitty image shown
+---@field png? string painted copy of `base` shown (search hits, hovered link); nil = `base` itself is shown
 ---@field mtime? string version of the PDF drawn
 ---@field hlkey string signature of the highlights painted on it (search hits, hovered link; "" = none)
----@field base? string the clean raster; `png` is the copy shown (with highlights) and sent to kitty
+---@field base? string the clean raster (PPM)
 ---@field dpi? number
+---@field scale? number layout scale the raster was made for (an older one is shown stretched until redrawn)
 
 ---@class pdfview.View
 ---@field pdf string
@@ -48,9 +52,8 @@ local M = {}
 ---@field back table[] positions to return to after following a link
 ---@field timer? uv_timer_t
 local views = {} ---@type table<number, pdfview.View>
--- per instance: snacks keeps an `identify` result next to each png path in its own persistent
--- cache, so a path reused by another session would be drawn with the wrong size
-local dir = string.format("%s/pdfview/%d", vim.fn.stdpath "cache", vim.fn.getpid())
+-- per instance, in RAM (a sharp raster is tens of MB and only lives while its page is near the window)
+local dir = string.format("%s/pdfview/%d", vim.env.XDG_RUNTIME_DIR or vim.fn.stdpath "cache", vim.fn.getpid())
 vim.api.nvim_create_autocmd("VimLeavePre", { callback = function() vim.fn.delete(dir, "rf") end })
 
 local ZOOM_STEP, ZOOM_MIN = 1.25, 0.25
@@ -216,12 +219,62 @@ local function hl_for(v, page)
   return sig
 end
 
+--- Width, height and header length of a binary PPM (P6, maxval 255) as pdftoppm writes it.
+local function ppm_info(head)
+  local w, h, data = (head or ""):match "^P6%s+(%d+)%s+(%d+)%s+255%s()"
+  if w then return tonumber(w), tonumber(h), data - 1 end
+end
+
+-- image ids: the per-instance prefix snacks.image uses, in the upper half of its counter range so
+-- they never clash with its own images
+local id_prefix, id_seq = nil, 0
+local function new_id()
+  if not id_prefix then
+    local pid = vim.fn.getpid()
+    id_prefix = bit.lshift(bit.band(bit.bxor(pid, bit.rshift(pid, 5), bit.rshift(pid, 10)), 0x3FF), 14)
+  end
+  id_seq = id_seq % 8192 + 1
+  return bit.bor(id_prefix, 8191 + id_seq)
+end
+
+--- Hand the PPM at `path` to kitty as a new image (raw RGB, read by kitty from the file); its id.
+local function transmit(path)
+  local term = Snacks.image.terminal
+  local f = io.open(path, "rb")
+  if not f then return end
+  local w, h, hdr = ppm_info(f:read(64))
+  if not w then return f:close() end
+  local id = new_id()
+  if not term.env().remote then
+    f:close()
+    term.request { a = "t", t = "f", f = 24, s = w, v = h, O = hdr, S = w * h * 3, i = id, data = vim.base64.encode(path) }
+    return id
+  end
+  -- over ssh the terminal cannot read our files: send the pixels inline
+  f:seek("set", hdr)
+  local data = vim.base64.encode(f:read "*a")
+  f:close()
+  for at = 1, #data, 4096 do
+    local m = at + 4096 <= #data and 1 or 0
+    if at == 1 then
+      term.request { a = "t", t = "d", f = 24, s = w, v = h, i = id, m = m, data = data:sub(at, at + 4095) }
+    else
+      term.request { m = m, data = data:sub(at, at + 4095) }
+    end
+  end
+  return id
+end
+
+local function forget(id)
+  if id then Snacks.image.terminal.request { a = "d", d = "I", i = id } end
+end
+
 --- Free a page's image and blank its rows.
 local function clear_page(v, buf, page)
   local st = v.pages[page]
   local L = v.lay[page]
   if not st or st.level == 0 then return end
-  if st.img then Snacks.image.terminal.request { a = "d", d = "I", i = st.img.id } end
+  forget(st.id)
   if st.png then os.remove(st.png) end
   if st.base then os.remove(st.base) end
   v.pages[page] = { level = 0, hlkey = "" }
@@ -232,114 +285,122 @@ local function clear_page(v, buf, page)
   end
 end
 
---- Show the transmitted image `img` in the rows of `page`; the previous image of the page is freed.
-local function install(v, buf, page, img, png, base, dpi, level, mtime, hlkey)
+--- Place image `id` over the cells of `page` (kitty scales it to them); `rows` also writes the
+--- page's placeholder text, needed once per layout.
+local function draw(v, buf, page, id, rows)
   local L = v.lay[page]
-  local st = v.pages[page]
-  local old_img, old_png, old_base = st.img, st.png, st.base
-  Snacks.image.terminal.request { a = "p", U = 1, i = img.id, p = page, C = 1, c = L.cols, r = L.rows }
+  Snacks.image.terminal.request { a = "p", U = 1, i = id, p = page, C = 1, c = L.cols, r = L.rows }
   local group = string.format("PdfView%d_%d", buf, page)
-  Snacks.util.set_hl { [group] = { fg = img.id, sp = page, bg = "none", nocombine = true } }
-  if not old_img then
-    local pad = string.rep(" ", L.pad)
-    local tail = string.rep(" ", math.max(0, v.left + v.cols_max - L.pad - L.cols))
-    local lines, cells = {}, {}
-    for r = 1, L.rows do
-      for c = 1, L.cols do cells[c] = PLACEHOLDER .. positions[r] .. positions[c] end
-      lines[r] = pad .. table.concat(cells, "", 1, L.cols) .. tail
-    end
-    setlines(buf, L.row, L.row + L.rows, lines)
-    vim.api.nvim_buf_set_extmark(buf, ns, L.row, 0, {
-      id = page, end_row = L.row + L.rows - 1, end_col = #lines[L.rows] - #tail, hl_group = group,
-      undo_restore = false, strict = false,
-    })
+  Snacks.util.set_hl { [group] = { fg = id, sp = page, bg = "none", nocombine = true } }
+  if not rows then return end
+  local pad = string.rep(" ", L.pad)
+  local tail = string.rep(" ", math.max(0, v.left + v.cols_max - L.pad - L.cols))
+  local lines, cells = {}, {}
+  for r = 1, L.rows do
+    for c = 1, L.cols do cells[c] = PLACEHOLDER .. positions[r] .. positions[c] end
+    lines[r] = pad .. table.concat(cells, "", 1, L.cols) .. tail
   end
-  v.pages[page] = { level = level, img = img, png = png, base = base, dpi = dpi, mtime = mtime, hlkey = hlkey }
-  if old_img then Snacks.image.terminal.request { a = "d", d = "I", i = old_img.id } end
-  if old_png then os.remove(old_png) end
+  setlines(buf, L.row, L.row + L.rows, lines)
+  vim.api.nvim_buf_set_extmark(buf, ns, L.row, 0, {
+    id = page, end_row = L.row + L.rows - 1, end_col = #lines[L.rows] - #tail, hl_group = group,
+    undo_restore = false, strict = false,
+  })
+end
+
+--- Show the transmitted image `id` in the rows of `page`; the previous image of the page is freed.
+local function install(v, buf, page, id, png, base, dpi, level, mtime, hlkey)
+  local st = v.pages[page]
+  local old_id, old_png, old_base = st.id, st.png, st.base
+  draw(v, buf, page, id, not old_id)
+  v.pages[page] = {
+    level = level, id = id, png = png, base = base, dpi = dpi, mtime = mtime, hlkey = hlkey, scale = v.scale,
+  }
+  forget(old_id)
+  if old_png and old_png ~= png then os.remove(old_png) end
   if old_base and old_base ~= base then os.remove(old_base) end
 end
 
---- magick command painting the search hits (current one stronger) and the hovered link of `page`
---- onto the clean raster `src`, written to `out`; nil when there is nothing to paint.
-local function highlight_cmd(v, page, dpi, src, out)
+--- What has to be painted on `page`, in order: {color = {r, g, b, alpha}, rects = {{x0, y0, x1, y1}...} in pt}.
+local function fills_for(v, page)
   local hits = v.by_page[page]
   local hover = v.hover and v.hover.page == page and v.hover.link
   if not hits and not hover then return end
-  local k = dpi / 72
-  local cmd = { "magick", src }
-  local function rect(r)
-    cmd[#cmd + 1] = "-draw"
-    cmd[#cmd + 1] = string.format("rectangle %d,%d %d,%d", r[1] * k - 1, r[2] * k - 1, r[3] * k + 1, r[4] * k + 1)
-  end
-  for _, pass in ipairs { false, true } do
-    cmd[#cmd + 1] = "-fill"
-    cmd[#cmd + 1] = pass and "rgba(255,140,0,0.45)" or "rgba(255,225,0,0.4)"
+  local fills = {}
+  for _, cur in ipairs { false, true } do -- the current hit last, stronger
+    local rects = {}
     for _, hit in ipairs(hits or {}) do
-      if hit.cur == pass then
-        for _, r in ipairs(hit.rects) do rect(r) end
-      end
+      if hit.cur == cur then vim.list_extend(rects, hit.rects) end
     end
+    fills[#fills + 1] = { color = cur and { 255, 140, 0, 0.45 } or { 255, 225, 0, 0.4 }, rects = rects }
   end
-  if hover then
-    cmd[#cmd + 1] = "-fill"
-    cmd[#cmd + 1] = "rgba(40,110,255,0.35)"
-    rect(hover)
-  end
-  cmd[#cmd + 1] = out
-  return cmd
+  if hover then fills[#fills + 1] = { color = { 40, 110, 255, 0.35 }, rects = { hover } } end
+  return fills
 end
 
---- Send the clean raster `base` of `page` to kitty (painted if needed) and show it. A job holds one of
---- the JOBS slots until it is shown (`counted`); a repaint of an already rendered page does not.
-local function present(v, buf, page, gen, seq, base, dpi, level, mtime, hlkey, counted)
-  local out = string.format("%s/%d-%d-%d-d.png", dir, buf, page, seq)
-  local function alive()
-    return views[buf] == v and v.gen == gen and vim.api.nvim_buf_is_valid(buf)
-  end
-  -- a layout change already zeroed the counters: only a job of the current layout gives its slot back
-  local function release(failed)
-    if not alive() then return end
-    if counted then v.jobs = v.jobs - 1 end
-    v.pages[page].busy = false
-    if failed then v.pages[page].failed = mtime end
-  end
-  local function drop()
-    os.remove(out)
-    if counted then os.remove(base) end -- a new raster nobody owns yet
-  end
-  local function drawn()
-    local size = Snacks.image.util.dim(out)
-    local info = Snacks.image.convert.convert { src = out }
-    local step = info.steps[#info.steps]
-    -- hand snacks the `identify` result so it skips spawning magick for every page
-    vim.fn.writefile({ string.format("PNG %dx%d 72x72", size.width, size.height) }, step.file)
-    local img = Snacks.image.image.new(out)
-    local function place()
-      if not alive() then
-        Snacks.image.terminal.request { a = "d", d = "I", i = img.id }
-        return drop()
+--- Paint `fills` onto the clean raster `src` (rendered at `dpi`) and write the result to `out`. Only the
+--- pixel rows under a rectangle are touched; the rest is copied through.
+local function paint(src, out, dpi, fills)
+  local f = assert(io.open(src, "rb"))
+  local data = f:read "*a"
+  f:close()
+  local w, h, hdr = ppm_info(data:sub(1, 64))
+  assert(w, "not a PPM: " .. src)
+  local k, stride = dpi / 72, w * 3
+  local rows = {} ---@type table<number, table[]> pixel row -> {x0, x1, color} in painting order
+  for _, fill in ipairs(fills) do
+    for _, r in ipairs(fill.rects) do
+      local x0, x1 = math.max(0, math.floor(r[1] * k - 1)), math.min(w - 1, math.ceil(r[3] * k + 1))
+      local y0, y1 = math.max(0, math.floor(r[2] * k - 1)), math.min(h - 1, math.ceil(r[4] * k + 1))
+      for y = y0, x0 <= x1 and y1 or -1 do
+        rows[y] = rows[y] or {}
+        table.insert(rows[y], { x0, x1, fill.color })
       end
-      release()
-      install(v, buf, page, img, out, base, dpi, level, mtime, hlkey)
-      set_status(buf)
-      pump(buf)
     end
-    if img.sent then return place() end
-    img.placements[-seq] = { update = function() img.placements[-seq] = nil; place() end }
   end
-  local paint = highlight_cmd(v, page, dpi, base, out)
-  if not paint then
-    vim.uv.fs_copyfile(base, out)
-    return drawn()
-  end
-  vim.system(paint, {}, vim.schedule_wrap(function(r)
-    if r.code ~= 0 or not alive() then
-      drop()
-      return release(r.code ~= 0)
+  local ys = vim.tbl_keys(rows)
+  table.sort(ys)
+  local pixels = ffi.cast("const uint8_t *", data)
+  local line = ffi.new("uint8_t[?]", stride)
+  local o = assert(io.open(out, "wb"))
+  local pos = 1 -- next byte of `data` not written yet
+  for _, y in ipairs(ys) do
+    local start = hdr + y * stride -- 0-based offset of the row
+    o:write(data:sub(pos, start))
+    ffi.copy(line, pixels + start, stride)
+    for _, seg in ipairs(rows[y]) do
+      local c = seg[3]
+      local a = c[4]
+      for i = seg[1] * 3, seg[2] * 3, 3 do
+        line[i] = line[i] + (c[1] - line[i]) * a + 0.5
+        line[i + 1] = line[i + 1] + (c[2] - line[i + 1]) * a + 0.5
+        line[i + 2] = line[i + 2] + (c[3] - line[i + 2]) * a + 0.5
+      end
     end
-    drawn()
-  end))
+    o:write(ffi.string(line, stride))
+    pos = start + stride + 1
+  end
+  o:write(data:sub(pos))
+  o:close()
+end
+
+--- Show the clean raster `base` of `page` (painted if needed). A job holds one of the JOBS slots until
+--- it is shown (`counted`); a repaint of an already rendered page does not.
+local function present(v, buf, page, seq, base, dpi, level, mtime, counted)
+  local fills, hlkey = fills_for(v, page), hl_for(v, page)
+  local out = fills and string.format("%s/%d-%d-%d-d.ppm", dir, buf, page, seq) or nil
+  local ok, id = true, nil
+  if out then ok = pcall(paint, base, out, dpi, fills) end
+  if ok then id = transmit(out or base) end
+  if counted then v.jobs = v.jobs - 1 end
+  v.pages[page].busy = false
+  if not id then
+    if out then os.remove(out) end
+    if counted then os.remove(base) end -- a new raster nobody owns yet
+    v.pages[page].failed = mtime
+    return
+  end
+  install(v, buf, page, id, out, base, dpi, level, mtime, hlkey)
+  set_status(buf)
 end
 
 local function start_job(v, buf, page, level)
@@ -347,13 +408,14 @@ local function start_job(v, buf, page, level)
   st.busy = true
   v.jobs = v.jobs + 1
   v.seq = v.seq + 1
-  local seq, gen, mtime, hlkey = v.seq, v.gen, v.mtime, hl_for(v, page)
+  local seq, gen, mtime = v.seq, v.gen, v.mtime
   local prefix = string.format("%s/%d-%d-%d", dir, buf, page, seq)
-  local base = prefix .. ".png"
+  local base = prefix .. ".ppm"
   local dpi = v.scale * 72 * (level == 1 and LOW or SUPER)
   vim.fn.mkdir(dir, "p")
-  local cmd = { "pdftoppm", "-png", "-singlefile", "-r", string.format("%.2f", dpi), "-f", page, "-l", page, v.pdf, prefix }
+  local cmd = { "pdftoppm", "-singlefile", "-r", string.format("%.2f", dpi), "-f", page, "-l", page, v.pdf, prefix }
   vim.system(vim.tbl_map(tostring, cmd), {}, vim.schedule_wrap(function(r)
+    -- a layout change already zeroed the counters: only a job of the current layout gives its slot back
     local alive = views[buf] == v and v.gen == gen and vim.api.nvim_buf_is_valid(buf)
     if r.code ~= 0 or not alive then
       os.remove(base)
@@ -364,7 +426,8 @@ local function start_job(v, buf, page, level)
       end
       return
     end
-    present(v, buf, page, gen, seq, base, dpi, level, mtime, hlkey, true)
+    present(v, buf, page, seq, base, dpi, level, mtime, true)
+    pump(buf)
   end))
 end
 
@@ -373,7 +436,7 @@ local function start_repaint(v, buf, page)
   local st = v.pages[page]
   st.busy = true
   v.seq = v.seq + 1
-  present(v, buf, page, v.gen, v.seq, st.base, st.dpi, st.level, st.mtime, hl_for(v, page), false)
+  present(v, buf, page, v.seq, st.base, st.dpi, st.level, st.mtime, false)
 end
 
 --- Pages that should be drawn for the current window position: page -> level, in priority order.
@@ -404,7 +467,8 @@ function pump(buf)
     if st.level > 0 and not st.busy and (p < p0 - FAR - 2 or p > p1 + FAR + 2) then clear_page(v, buf, p) end
   end
   for p, st in pairs(v.pages) do -- cheap: no rendering involved, so no slot needed
-    if st.level > 0 and not st.busy and st.base and st.mtime == v.mtime and want[p] and st.hlkey ~= hl_for(v, p) then
+    if st.level > 0 and not st.busy and st.base and st.mtime == v.mtime and st.scale == v.scale and want[p]
+      and st.hlkey ~= hl_for(v, p) then
       start_repaint(v, buf, p)
     end
   end
@@ -418,8 +482,8 @@ function pump(buf)
         level = (p >= p0 and p <= p1 and want[p] == 2) and 1 or want[p]
       elseif st.level < want[p] then
         level = want[p]
-      elseif st.mtime ~= v.mtime then
-        level = st.level == 1 and 1 or 2
+      elseif st.mtime ~= v.mtime or st.scale ~= v.scale then -- shown stale or stretched meanwhile
+        level = math.min(st.level, want[p])
       end
       if level then start_job(v, buf, p, level) end
     end
@@ -427,6 +491,7 @@ function pump(buf)
 end
 
 --- Rebuild the whole layout (zoom, window size, different document), keeping the point in the middle.
+--- The images already drawn stay, stretched by kitty to their new cells, until pump redraws them sharp.
 function relayout(buf, anchor)
   local v = views[buf]
   local win = win_of(buf)
@@ -434,18 +499,24 @@ function relayout(buf, anchor)
   local W = win_cols(win)
   local cw, ch = cell_size()
   anchor = anchor or (v.lay and get_anchor(v, win)) or { page = 1, fy = 0, fx = 0.5 }
-  for p in pairs(v.pages) do
-    local st = v.pages[p]
-    if st.img then Snacks.image.terminal.request { a = "d", d = "I", i = st.img.id } end
-    if st.png then os.remove(st.png) end
-    if st.base then os.remove(st.base) end
+  local kept = {}
+  for p, st in pairs(v.pages) do
+    if st.id and p <= v.n then
+      st.busy = false -- the job running for it belongs to the old layout and drops its result
+      kept[p] = st
+    else
+      forget(st.id)
+      if st.png then os.remove(st.png) end
+      if st.base then os.remove(st.base) end
+    end
   end
   vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
   local b = build_layout(v, W, cw, ch)
   v.lay, v.cols_max, v.scale, v.total_rows, v.W, v.cw, v.ch, v.left = b.lay, b.cols_max, b.scale, b.total_rows, W, cw, ch, b.left
-  v.pages, v.jobs, v.gen = {}, 0, v.gen + 1
+  v.pages, v.jobs, v.gen = kept, 0, v.gen + 1
   local blank = string.rep(" ", b.left + b.cols_max)
   setlines(buf, 0, -1, vim.fn["repeat"]({ blank }, v.total_rows))
+  for p, st in pairs(kept) do draw(v, buf, p, st.id, true) end
   set_anchor(v, win, anchor)
   set_status(buf)
   pump(buf)
@@ -852,7 +923,7 @@ local function teardown(buf)
   views[buf] = nil
   if not v then return end
   for _, st in pairs(v.pages) do
-    if st.img then Snacks.image.terminal.request { a = "d", d = "I", i = st.img.id } end
+    forget(st.id)
     if st.png then os.remove(st.png) end
     if st.base then os.remove(st.base) end
   end
