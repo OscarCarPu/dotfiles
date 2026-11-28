@@ -82,7 +82,7 @@ local positions = setmetatable({}, {
   end,
 })
 
-local pump, relayout
+local pump, relayout, side_sync, side_refresh, side_close, side_click, load_nav
 
 local function stamp(pdf)
   local st = vim.uv.fs_stat(pdf)
@@ -210,6 +210,7 @@ local function set_status(buf)
   end
   vim.b[buf].pdfview_status = string.format("%s%d/%d%s", find, v.page, v.n, zoom)
   vim.cmd.redrawstatus()
+  side_sync(v)
 end
 
 --- Signature of what has to be painted on `page`: search hits and the hovered link.
@@ -439,6 +440,249 @@ local function start_repaint(v, buf, page)
   present(v, buf, page, v.seq, st.base, st.dpi, st.level, st.mtime, false)
 end
 
+-- Sidebar with the document outline (the PDF's bookmarks) on the left of the viewer, like Firefox's:
+-- a tree of sections to fold and unfold; the section on screen is lit (or the folded section
+-- hiding it), <CR> or a click jumps to one, <C-o> comes back.
+
+local SIDE_W = 32 -- sidebar width in cells
+local side_ns = vim.api.nvim_create_namespace "pdfview_side"
+local lit_ns = vim.api.nvim_create_namespace "pdfview_side_lit"
+local SIDE_WINOPTS = {
+  number = false, relativenumber = false, cursorline = false, signcolumn = "no", list = false,
+  scrolloff = 0, sidescrolloff = 0, foldcolumn = "0", statuscolumn = "", colorcolumn = "", spell = false,
+  wrap = true, linebreak = true, breakindent = true, breakindentopt = "shift:2", -- long titles wrap under themselves
+  winfixwidth = true, winbar = " Outline",
+}
+
+---@class pdfview.Item
+---@field title string
+---@field page? number
+---@field y? number pt from the top of the page
+---@field open boolean unfolded in the PDF itself
+---@field kids pdfview.Item[]
+---@field depth number
+---@field parent? pdfview.Item
+---@field key string path of titles: what stays unfolded across reloads of the document
+
+---@class pdfview.Side
+---@field vbuf number the viewer's buffer
+---@field buf number
+---@field win number
+---@field items? pdfview.Item[] top level; nil while loading
+---@field rows pdfview.Item[] item of every line
+---@field lit? pdfview.Item
+
+local function is_open(v, it)
+  if v.opened[it.key] == nil then return it.open end
+  return v.opened[it.key]
+end
+
+--- Write the items whose ancestors are all unfolded; the cursor stays on `keep` if given.
+local function side_render(v, s, keep)
+  local lines, rows, arrows = {}, {}, {}
+  local function walk(list)
+    for _, it in ipairs(list) do
+      local indent = string.rep("  ", it.depth)
+      local arrow = #it.kids == 0 and "  " or is_open(v, it) and "▾ " or "▸ "
+      lines[#lines + 1] = indent .. arrow .. it.title
+      rows[#lines] = it
+      if #it.kids > 0 then arrows[#lines] = #indent end
+      if #it.kids > 0 and is_open(v, it) then walk(it.kids) end
+    end
+  end
+  if not s.items then
+    lines = { "  Loading…" }
+  elseif #s.items == 0 then
+    lines = { "  This PDF has no outline" }
+  else
+    walk(s.items)
+  end
+  s.rows = rows
+  vim.api.nvim_buf_clear_namespace(s.buf, side_ns, 0, -1)
+  vim.api.nvim_buf_clear_namespace(s.buf, lit_ns, 0, -1)
+  setlines(s.buf, 0, -1, lines)
+  for i, col in pairs(arrows) do
+    vim.api.nvim_buf_set_extmark(s.buf, side_ns, i - 1, col, { end_col = col + #"▾", hl_group = "PdfViewOutlineArrow" })
+  end
+  for i, it in ipairs(rows) do
+    if it == keep then vim.api.nvim_win_set_cursor(s.win, { i, 0 }) end
+  end
+  s.lit = nil
+  side_sync(v)
+end
+
+--- Light the section on screen: the last item starting above a point near the top of the viewer,
+--- or its outermost folded ancestor; keep it in sight while the sidebar is not being used.
+function side_sync(v)
+  local s = v.side
+  local win = s and win_of(s.vbuf)
+  if not s or not s.items or not win or not v.lay or not vim.api.nvim_win_is_valid(s.win) then return end
+  local top, bot = top_bot(win)
+  local row = top - 1 + (bot - top) * 0.2 -- below where a jump puts its target (0.1)
+  local p = page_at_row(v, row)
+  local L = v.lay[p]
+  local here = p + math.max(0, math.min(1, (row - L.row) / L.rows)) * 0.999
+  local best, best_at
+  local function walk(list)
+    for _, it in ipairs(list) do
+      if it.page then
+        local at = it.page + math.max(0, math.min(1, (it.y or 0) / size_of(v, it.page)[2])) * 0.999
+        if at <= here + 1e-9 and (not best_at or at >= best_at) then best, best_at = it, at end
+      end
+      walk(it.kids)
+    end
+  end
+  walk(s.items)
+  local lit = best
+  local chain = {}
+  local up = best
+  while up do
+    table.insert(chain, 1, up)
+    up = up.parent
+  end
+  for _, a in ipairs(chain) do
+    if a ~= best and not is_open(v, a) then
+      lit = a
+      break
+    end
+  end
+  if lit == s.lit then return end
+  s.lit = lit
+  vim.api.nvim_buf_clear_namespace(s.buf, lit_ns, 0, -1)
+  local line
+  for i, it in ipairs(s.rows) do
+    if it == lit then line = i end
+  end
+  if not line then return end
+  local text = vim.api.nvim_buf_get_lines(s.buf, line - 1, line, false)[1]
+  local from = #string.rep("  ", lit.depth) + #(#lit.kids == 0 and "  " or "▾ ")
+  vim.api.nvim_buf_set_extmark(s.buf, lit_ns, line - 1, from, { end_col = #text, hl_group = "PdfViewOutlineCur" })
+  if vim.api.nvim_get_current_win() ~= s.win then vim.api.nvim_win_set_cursor(s.win, { line, 0 }) end
+end
+
+--- Load the outline (once per version of the file) and show it.
+function side_refresh(v)
+  local s = v.side
+  if not s or not vim.api.nvim_win_is_valid(s.win) then return end
+  if not v.nav then
+    return load_nav(v, function() if v.side == s then side_refresh(v) end end)
+  end
+  if s.items ~= v.nav.outline then
+    local cur = s.rows and s.rows[vim.api.nvim_win_get_cursor(s.win)[1]]
+    local keep
+    s.items = v.nav.outline
+    if cur then -- the same section in the reloaded outline
+      local function find(list)
+        for _, it in ipairs(list) do
+          if it.key == cur.key then keep = it end
+          find(it.kids)
+        end
+      end
+      find(s.items)
+    end
+    return side_render(v, s, keep)
+  end
+  side_sync(v)
+end
+
+function side_close(v)
+  local s = v.side
+  if not s then return end
+  v.side = nil
+  if vim.api.nvim_win_is_valid(s.win) then pcall(vim.api.nvim_win_close, s.win, true) end
+  if vim.api.nvim_buf_is_valid(s.buf) then pcall(vim.api.nvim_buf_delete, s.buf, { force = true }) end
+end
+
+local function jump(v, it)
+  if it and it.page and views[v.side.vbuf] == v then M.follow(v.side.vbuf, { page = it.page, y = it.y }) end
+end
+
+local function fold(v, s, it, open)
+  if not it or #it.kids == 0 then return end
+  if open == nil then open = not is_open(v, it) end
+  v.opened[it.key] = open
+  side_render(v, s, it)
+end
+
+local function fold_all(v, s, open)
+  local function walk(list)
+    for _, it in ipairs(list) do
+      if #it.kids > 0 then v.opened[it.key] = open end
+      walk(it.kids)
+    end
+  end
+  walk(s.items or {})
+  local cur = s.rows[vim.api.nvim_win_get_cursor(s.win)[1]]
+  while cur and not open and cur.parent do cur = cur.parent end
+  side_render(v, s, cur)
+end
+
+--- A click on the sidebar: the arrow folds or unfolds, the title jumps. False when it was elsewhere.
+function side_click(v, m)
+  local s = v.side
+  if not s or m.winid ~= s.win or m.line < 1 then return false end
+  local it = s.rows[m.line]
+  if not it then return true end
+  if #it.kids > 0 and m.column <= #string.rep("  ", it.depth) + 2 then
+    fold(v, s, it)
+  else
+    jump(v, it)
+  end
+  return true
+end
+
+--- Show or hide the outline of the viewer in `buf`.
+function M.toggle_side(buf)
+  local v = views[buf]
+  if not v then return end
+  if v.side then return side_close(v) end
+  local win = win_of(buf)
+  if not win then return end
+  Snacks.util.set_hl({ PdfViewOutlineCur = "Title", PdfViewOutlineArrow = "NonText" }, { default = true })
+  local sbuf = vim.api.nvim_create_buf(false, true)
+  vim.bo[sbuf].bufhidden = "wipe"
+  vim.bo[sbuf].undolevels = -1
+  vim.bo[sbuf].filetype = "pdfview_outline"
+  vim.bo[sbuf].modifiable = false
+  local swin = vim.api.nvim_open_win(sbuf, false, { split = "left", win = win, width = SIDE_W })
+  for name, value in pairs(SIDE_WINOPTS) do setlocal(swin, name, value) end
+  local s = { vbuf = buf, buf = sbuf, win = swin, rows = {} }
+  v.side = s
+
+  local function map(keys, fn, desc)
+    for _, k in ipairs(keys) do
+      vim.keymap.set("n", k, fn, { buffer = sbuf, desc = "PDF outline: " .. desc })
+    end
+  end
+  local function here() return s.rows[vim.api.nvim_win_get_cursor(swin)[1]] end
+  map({ "<CR>" }, function() jump(v, here()) end, "show the section")
+  map({ "<Tab>", "za", "o" }, function() fold(v, s, here()) end, "fold or unfold")
+  map({ "l", "zo" }, function() fold(v, s, here(), true) end, "unfold")
+  map({ "h", "zc" }, function()
+    local it = here()
+    if it and #it.kids > 0 and is_open(v, it) then return fold(v, s, it, false) end
+    if it and it.parent then fold(v, s, it.parent, false) end -- like nvim-tree: fold the parent
+  end, "fold (or fold the parent)")
+  map({ "E", "zR" }, function() fold_all(v, s, true) end, "unfold all")
+  map({ "W", "zM" }, function() fold_all(v, s, false) end, "fold all")
+  map({ "<LeftMouse>" }, function()
+    local m = vim.fn.getmousepos()
+    if side_click(v, m) then return end
+    if m.winid == win_of(buf) then return M.click(buf) end
+    vim.api.nvim_feedkeys(vim.keycode "<LeftMouse>", "n", false) -- anywhere else: the usual click
+  end, "fold/unfold (arrow) or show the section (title)")
+  map({ "q", "t", "<F4>" }, function() side_close(v) end, "close")
+
+  local group = vim.api.nvim_create_augroup("pdfview_side" .. sbuf, { clear = true })
+  local function gone()
+    if v.side == s then vim.schedule(function() if v.side == s then side_close(v) end end) end
+  end
+  vim.api.nvim_create_autocmd("BufWipeout", { group = group, buffer = sbuf, callback = gone })
+  vim.api.nvim_create_autocmd("WinClosed", { group = group, pattern = tostring(swin), callback = gone })
+  side_render(v, s)
+  side_refresh(v)
+end
+
 --- Pages that should be drawn for the current window position: page -> level, in priority order.
 local function wanted(v, win)
   local top, bot = top_bot(win)
@@ -531,7 +775,7 @@ function M.refresh(buf, page, fy)
   if changed then
     v.mtime = now
     v.epoch = v.epoch + 1
-    v.words, v.links, v.hits, v.by_page, v.hover = nil, nil, {}, {}, nil
+    v.words, v.links, v.nav, v.hits, v.by_page, v.hover = nil, nil, nil, {}, {}, nil
     read_info(v)
   end
   local win = win_of(buf)
@@ -544,6 +788,7 @@ function M.refresh(buf, page, fy)
     set_status(buf)
     pump(buf)
   end
+  side_refresh(v)
   if changed and v.query then M.search(buf, v.query, true) end
   if page and (fy or page ~= v.page) then M.goto_page(buf, page, fy) end
 end
@@ -639,13 +884,18 @@ local function load_words(v, cb)
   end, cb)
 end
 
-local function load_links(v, cb)
-  if vim.fn.executable "qpdf" == 0 then
-    v.links = {}
-    return cb()
+--- Links of every page and the outline, from one qpdf run: v.nav = {links, outline}.
+function load_nav(v, cb)
+  local function done()
+    v.nav.links, v.nav.outline = v.nav.links or {}, v.nav.outline or {}
+    cb()
   end
-  local cmd = { "qpdf", "--json=2", "--json-key=pages", "--json-key=qpdf", v.pdf }
-  load(v, "links", cmd, function(out)
+  if vim.fn.executable "qpdf" == 0 then
+    v.nav = {}
+    return done()
+  end
+  local cmd = { "qpdf", "--json=2", "--json-key=pages", "--json-key=qpdf", "--json-key=outlines", v.pdf }
+  load(v, "nav", cmd, function(out)
     local ok, d = pcall(vim.json.decode, out, { luanil = { object = true, array = true } })
     if not ok then return {} end
     local objs = d.qpdf[2]
@@ -710,8 +960,28 @@ local function load_links(v, cb)
         end
       end
     end
-    return links
-  end, cb)
+
+    local function outline(list, depth, parent)
+      local items = {}
+      for _, o in ipairs(list or {}) do
+        local page, y = dest(o.dest)
+        local title = vim.trim(((o.title or ""):gsub("%s+", " ")))
+        local it = { title = title, page = page or o.destpageposfrom1, y = y, open = o.open == true, depth = depth, parent = parent }
+        it.key = (parent and parent.key .. "\n" or "") .. title
+        it.kids = outline(o.kids, depth + 1, it)
+        items[#items + 1] = it
+      end
+      return items
+    end
+    return { links = links, outline = outline(d.outlines, 0, nil) }
+  end, done)
+end
+
+local function load_links(v, cb)
+  load_nav(v, function()
+    v.links = v.nav.links
+    cb()
+  end)
 end
 
 --- Where the viewport is, to come back to after following a link.
@@ -795,12 +1065,14 @@ local function link_at(v, win, m)
   return page, best
 end
 
---- Mouse click: follow the link under the pointer.
+--- Mouse click: follow the link under the pointer (or act on the outline, if the click was there).
 function M.click(buf)
   local v = views[buf]
   local m = vim.fn.getmousepos()
   local win = win_of(buf)
-  if not v or not win or m.winid ~= win or not v.lay then return end
+  if not v or not win or not v.lay then return end
+  if side_click(v, m) then return end
+  if m.winid ~= win then return end
   vim.api.nvim_set_current_win(win)
   load_links(v, function()
     if views[buf] ~= v then return end
@@ -922,6 +1194,7 @@ local function teardown(buf)
   local v = views[buf]
   views[buf] = nil
   if not v then return end
+  vim.schedule(function() side_close(v) end) -- windows cannot be closed while the buffer unloads
   for _, st in pairs(v.pages) do
     forget(st.id)
     if st.png then os.remove(st.png) end
@@ -937,7 +1210,7 @@ function M.attach(buf, pdf)
   local v = {
     pdf = pdf, page = 1, n = 1, sizes = {}, maxw = 1, zoom = 1, cols_max = 1, scale = 1, total_rows = 1, W = 0,
     left = 0, cw = 10, ch = 20, pages = {}, gen = 0, jobs = 0, seq = 0, epoch = 0, waiting = {}, hits = {}, cur = 0,
-    by_page = {}, hlver = 0, back = {},
+    by_page = {}, hlver = 0, back = {}, opened = {},
   }
   views[buf] = v
   Snacks.image.setup()
@@ -969,6 +1242,7 @@ function M.attach(buf, pdf)
   map({ "<MouseMove>" }, function() M.hover(buf) end, "highlight the link under the pointer")
   map({ "f" }, function() M.pick_link(buf) end, "pick a link on the page")
   map({ "<C-o>", "<BS>" }, function() M.back(buf) end, "back from a link")
+  map({ "t", "<F4>" }, function() M.toggle_side(buf) end, "toggle the outline")
   map({ "q" }, function() vim.cmd.bdelete { bang = true } end, "close")
 
   local timer = vim.uv.new_timer()
@@ -1006,6 +1280,7 @@ function M.attach(buf, pdf)
       local win = vim.api.nvim_get_current_win()
       for name, value in pairs(saved[win] or {}) do setlocal(win, name, value) end
       saved[win] = nil
+      vim.schedule(function() side_close(v) end)
       if moves ~= nil then vim.o.mousemoveevent = moves; moves = nil end
     end,
   })
