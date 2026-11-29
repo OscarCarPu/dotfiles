@@ -467,6 +467,7 @@ echo 'test' | pandoc -o /tmp/t.pdf   # exits 0 and writes a PDF, or names the mi
 ## Image processing
 
 - `imagemagick` — used by ad-hoc image edits (referenced from system docs)
+- `imv` — minimal keyboard-driven Wayland image viewer
 
 ## External programs (not via pacman)
 
