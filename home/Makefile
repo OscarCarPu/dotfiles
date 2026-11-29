@@ -10,7 +10,7 @@ gv-api-pgcli:
 	ssh -t ocp@ssh.lab-ocp.com "cd /home/ocp/docker/gv/gv-api && make pgcli-db"
 
 claude-pgcli-prod:
-	ssh -t ocp@ssh.lab-ocp.com "cd /home/ocp/docker/gv/gv-api && claude"
+	ssh -t ocp@ssh.lab-ocp.com "cd /home/ocp/docker/gv/gv-api && ~/.local/bin/claude"
 
 rescan-wifi:
 	nmcli device wifi list --rescan yes
