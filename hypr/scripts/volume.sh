@@ -7,15 +7,23 @@ if ! command -v wpctl &> /dev/null; then
     exit 1
 fi
 
+# Feedback above fullscreen windows, where the bar is hidden.
+peek() {
+    "$(dirname "$(readlink -f "$0")")/fullscreen_peek.sh" || true
+}
+
 case "${1:-}" in
   up)
     wpctl set-volume -l 2.0 @DEFAULT_AUDIO_SINK@ 5%+
+    peek
   ;;
   down)
     wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+    peek
   ;;
   mute)
     wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+    peek
   ;;
   mic-mute)
     wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle

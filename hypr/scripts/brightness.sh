@@ -13,6 +13,8 @@ fi
 # Matches "signal": 8 in waybar/config.jsonc -> SIGRTMIN+8.
 notify_waybar() {
     pkill -RTMIN+8 waybar 2>/dev/null || true
+    # Feedback above fullscreen windows, where the bar is hidden.
+    "$(dirname "$(readlink -f "$0")")/fullscreen_peek.sh" || true
 }
 
 case "${1:-}" in

@@ -223,15 +223,32 @@ tail -f ~/.local/share/runit/sv/waybar/log/main/current
 ### Window gaps and bar geometry
 
 `gaps_in = 5`, `gaps_out = { top = 10, right = 5, bottom = 10, left = 5 }`
-in `hypr/modules/look.lua`. The bar floats 4px from the top with the same
-5px side margins, so its edges line up with tiled windows.
+in `hypr/modules/look.lua`.
 
-The bar's `height` and margins live in
-[`waybar/geometry.json`](../waybar/geometry.json), pulled into
-`config.jsonc` with `include`. It is plain JSON on purpose:
-`fullscreen_clock.sh` reads `height` with `jq` to place the overlay clock.
-The main bar reserves `height + margin-top`, so the overlay's
-`margin-top = -height` lands it exactly on the bar.
+The bar is edge-to-edge and flush with the top on purpose: the screen edge
+is part of every target, so you can throw the pointer up and click without
+aiming. The inset look of pills and workspace buttons is a **transparent
+border** with `background-clip: padding-box`, not a margin — a border
+belongs to the widget, so the very first pixel row still hits it. Keep it
+that way when restyling.
+
+The bar's `height` lives in [`waybar/geometry.json`](../waybar/geometry.json),
+pulled into `config.jsonc` with `include`. It is plain JSON on purpose: the
+overlay bars below read it with `jq`. The main bar reserves
+`height + margin-top`, so an overlay with `margin-top = -height` lands
+exactly on it.
+
+### Bar above fullscreen windows
+
+Fullscreen covers the top layer, so two scripts run extra waybars on the
+overlay layer, both from the main config:
+
+- `fullscreen_clock.sh` — a clock-only bar on every monitor showing a
+  fullscreen window, for as long as it does.
+- `fullscreen_peek.sh` — just the brightness and volume pills (top right,
+  no bar background, click-through) on the focused monitor for 2 s after a
+  volume or brightness key (called from `volume.sh` / `brightness.sh`); key
+  repeat keeps extending it. A no-op when nothing is fullscreen.
 
 ## Power menu (Super+V)
 
