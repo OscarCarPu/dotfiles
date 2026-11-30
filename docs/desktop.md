@@ -435,6 +435,27 @@ Themed to match waybar (Catppuccin Mocha + peach accent). Config and CSS
 live in [`wofi/`](../wofi/). Triggered by `SUPER + R` (drun mode) and reused
 by the clipboard history binding below.
 
+### Apps open where they were launched
+
+Anything started from `SUPER + R` opens on the workspace wofi was opened
+from, even if you switch workspaces while it loads (Steam + a game is the
+motivating case). Source: [`hypr/modules/launch_workspace.lua`](../hypr/modules/launch_workspace.lua).
+
+- The bind stamps `LAUNCH_WORKSPACE=<ws>@<epoch>` into wofi's env; every
+  child inherits it. A `window.open` hook reads `/proc/<pid>/environ` and
+  silently moves windows that mapped elsewhere back to the stamped workspace.
+- Stamps expire after 120 s (`TTL`), so long-lived processes (the Steam
+  client, a browser) stop claiming windows once the launch is over.
+- Hyprland's built-in `misc:initial_workspace_tracking` stays at its default
+  (1): it only places the **first** window. Mode 2 would pin the Steam client,
+  and every game it ever launches, to the workspace of its first launch.
+- Steam already running: `steam steam://rungameid/N` forwards to the running
+  client and exits, so the game inherits the client's stale stamp.
+  [`hypr/launch-shims/steam`](../hypr/launch-shims/steam), prepended to `PATH`
+  only for wofi launches, records the request in
+  `$XDG_RUNTIME_DIR/launch-workspace/steam-<N>`; the game window is matched by
+  its `SteamAppId=N` env.
+
 ## Clipboard history
 
 `cliphist` stores every clipboard entry that `wl-paste --watch` sees. Two

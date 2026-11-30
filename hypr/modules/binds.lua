@@ -1,13 +1,15 @@
 -- Keybindings.
 
 local DOTS = os.getenv("HOME") .. "/.dotfiles/hypr/scripts"
+local launch = require("modules.launch_workspace").launch
 
 local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(DOTS .. "/shutdown.sh"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("kitty"))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("wofi --show drun"))
+-- Apps open on the workspace wofi was opened from (modules/launch_workspace.lua).
+hl.bind(mainMod .. " + R", launch("wofi --show drun"))
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("librewolf"))
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("spotify"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("librewolf https://soundcloud.com"))

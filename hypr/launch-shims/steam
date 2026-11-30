@@ -1,0 +1,12 @@
+#!/bin/bash
+# On PATH only for apps started through launch_workspace.lua's launch() (wofi).
+# With the Steam client already running, `steam steam://rungameid/N` just
+# forwards the request and exits, so the game never inherits this launch's
+# LAUNCH_WORKSPACE. Record it per appid for the window.open hook to find.
+if [[ -n ${LAUNCH_WORKSPACE:-} && "$*" =~ steam://rungameid/([0-9]+) ]]; then
+    dir="$XDG_RUNTIME_DIR/launch-workspace"
+    mkdir -p "$dir"
+    printf '%s\n' "$LAUNCH_WORKSPACE" > "$dir/steam-${BASH_REMATCH[1]}"
+fi
+
+exec /usr/bin/steam "$@"
