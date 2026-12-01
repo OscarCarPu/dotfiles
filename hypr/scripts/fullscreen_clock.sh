@@ -1,8 +1,10 @@
 #!/bin/bash
 # Shows a translucent waybar clock above fullscreen windows. The main bar sits
-# on the top layer, which fullscreen covers; this runs a second, clock-only
-# waybar on the overlay layer, bound to the monitors whose visible workspace
-# has a fullscreen window, and kills it when none do.
+# on the top layer, which fullscreen covers; this runs a second waybar on the
+# overlay layer, bound to the monitors whose visible workspace has a
+# fullscreen window, and kills it when none do. Besides the clock it carries
+# two pills that hide themselves until needed: the shutdown timer countdown
+# and the battery at <=15% unplugged (battery#low in config.jsonc).
 set -uo pipefail
 
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -63,7 +65,7 @@ update() {
         "margin-top": -$geo[0].height,
         "modules-left": [],
         "modules-center": ["clock"],
-        "modules-right": []
+        "modules-right": ["custom/shutdown-timer", "battery#low"]
     }' > "$CONFIG"
     waybar -c "$CONFIG" -s "$WAYBAR_DIR/style.css" &>/dev/null &
     pid=$!

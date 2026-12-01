@@ -28,6 +28,8 @@ entry() { printf '%s%s</span>  %s\n' "$ICON" "$1" "$2"; }
 # always had, new entries are appended, and Cancel stays last. wofi has no way
 # to preselect a row, so Shutdown stays on row 1.
 LOCKER=$(command -v hyprlock || command -v swaylock)
+TIMER="$SCRIPTS_DIR/shutdown_timer.sh"
+TIMER_LEFT=$("$TIMER" left)
 MENU=$(
     entry '󰐥' 'Shutdown'
     entry '󰜉' 'Reboot'
@@ -36,6 +38,8 @@ MENU=$(
     entry '󰚰' 'Update Only'
     [ -n "$LOCKER" ] && entry '󰌾' 'Lock'
     entry '󰤄' 'Suspend'
+    entry '󰔛' 'Shutdown Timer'
+    [ -n "$TIMER_LEFT" ] && entry '󰔞' "Cancel Timer ($TIMER_LEFT left)"
     entry '󰅖' 'Cancel'
 )
 
@@ -62,6 +66,15 @@ case "${CHOICE##*  }" in
     'Update + Shutdown') POWER_ACTION=poweroff ;;
     'Update + Reboot')   POWER_ACTION=reboot   ;;
     'Update Only')       POWER_ACTION=none     ;;
+    'Cancel Timer'*)     exec "$TIMER" cancel ;;
+    'Shutdown Timer')
+        DURATION=$(printf '%s\n' '10 min' '20 min' '30 min' '45 min' '1 h' '1 h 30 min' '2 h' |
+            wofi --dmenu --prompt "Shut down in… (or type minutes)" --cache-file /dev/null \
+                --style "$HOME/.config/wofi/power.css" --width 380 --lines 7 \
+                --insensitive 2>/dev/null)
+        [ -n "$DURATION" ] || exit 0
+        # Its ticker outlives this script: 9>&- keeps it off the lock.
+        exec "$TIMER" start "$DURATION" 9>&- ;;
     *)                   exit 0 ;;
 esac
 

@@ -5,6 +5,9 @@
 # main config on the overlay layer, here only those two modules, only on the
 # focused monitor and only while it shows a true-fullscreen window. It is
 # killed PEEK_SECS after the last call, so holding a key keeps it up.
+# It also repeats the clock overlay's right-hand pills (shutdown timer, low
+# battery): both bars align their pills to the right edge, so this way the
+# peek pills sit to their left instead of on top of them.
 set -uo pipefail
 
 PEEK_SECS=2
@@ -45,7 +48,8 @@ jq -n --arg o "$output" --arg inc "$WAYBAR_DIR/config.jsonc" \
     "margin-top": -$geo[0].height,
     "modules-left": [],
     "modules-center": [],
-    "modules-right": ["custom/brightness", "pulseaudio#speaker"]
+    "modules-right": ["custom/brightness", "pulseaudio#speaker",
+                      "custom/shutdown-timer", "battery#low"]
 }' > "$CONFIG"
 
 # The reaper must not inherit the lock fd, or it would hold the lock for its

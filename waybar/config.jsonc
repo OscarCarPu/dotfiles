@@ -24,6 +24,7 @@
         "pulseaudio#mic",
         "custom/power-profile",
         "custom/touchpad",
+        "custom/shutdown-timer",
         "battery"
     ],
     "tray": {
@@ -148,6 +149,29 @@
         "signal": 10,
         "on-click": "~/.dotfiles/hypr/scripts/touchpad.sh toggle",
         "tooltip": true
+    },
+    "custom/shutdown-timer": {
+        "exec": "~/.dotfiles/hypr/scripts/shutdown_timer.sh waybar",
+        "return-type": "json",
+        "interval": "once",
+        "signal": 11,
+        "on-click": "~/.dotfiles/hypr/scripts/shutdown_timer.sh cancel",
+        "tooltip": true
+    },
+    // Fullscreen overlays only (fullscreen_clock.sh, fullscreen_peek.sh): the
+    // battery stays out of the way there until it is at 15% or less and unplugged.
+    // An empty format hides the module, and format-<status> outranks
+    // format-<state>, so charging / plugged / full hide it at any level.
+    "battery#low": {
+        "states": {
+            "critical": 15
+        },
+        "format": "",
+        "format-critical": "{capacity}% 󰂃",
+        "format-charging": "",
+        "format-plugged": "",
+        "format-full": "",
+        "format-not-charging": ""
     },
     "battery": {
         "states": {

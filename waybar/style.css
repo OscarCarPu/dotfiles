@@ -119,7 +119,8 @@ window#waybar.empty #window {
 #tray,
 #custom-notification,
 #custom-power-profile,
-#custom-touchpad {
+#custom-touchpad,
+#custom-shutdown-timer {
     padding: 0 10px;
     border: 3px solid transparent;
     border-left-width: 2px;
@@ -187,6 +188,18 @@ window#waybar.fullscreen-clock #clock {
 
 #custom-touchpad.disabled {
     color: @overlay0;
+}
+
+/* Pending shutdown: red text while it counts down, red background for the
+   last minute. */
+#custom-shutdown-timer {
+    color: @danger;
+    font-weight: bold;
+}
+
+#custom-shutdown-timer.soon {
+    background-color: @danger;
+    color: @crust;
 }
 
 #battery.charging,

@@ -25,7 +25,7 @@ Modifier `mainMod = "SUPER"`. Source: [`hypr/modules/binds.lua`](../hypr/modules
 | `SUPER + P` | Spotify |
 | `SUPER + S` | SoundCloud (Librewolf) |
 | `SUPER + Q` | Kill active window |
-| `SUPER + V` | Power menu — lock, suspend, logout, shutdown, reboot, update |
+| `SUPER + V` | Power menu — lock, suspend, shutdown, reboot, update, shutdown timer |
 | `SUPER + N` | Toggle SwayNC notification panel |
 | `SUPER + W` | Rotate wallpaper (`set_wallpaper.sh`) |
 | `SUPER + SHIFT + V` | Clipboard history (cliphist + wofi) |
@@ -243,12 +243,17 @@ exactly on it.
 Fullscreen covers the top layer, so two scripts run extra waybars on the
 overlay layer, both from the main config:
 
-- `fullscreen_clock.sh` — a clock-only bar on every monitor showing a
-  fullscreen window, for as long as it does.
+- `fullscreen_clock.sh` — the clock on every monitor showing a fullscreen
+  window, for as long as it does. Its right side carries two pills that stay
+  hidden until needed: the shutdown timer countdown and `battery#low` (only
+  at 15% or less and unplugged — an empty `format` hides a battery module, and
+  `format-<status>` outranks `format-<state>`).
 - `fullscreen_peek.sh` — just the brightness and volume pills (top right,
   no bar background, click-through) on the focused monitor for 2 s after a
   volume or brightness key (called from `volume.sh` / `brightness.sh`); key
-  repeat keeps extending it. A no-op when nothing is fullscreen.
+  repeat keeps extending it. A no-op when nothing is fullscreen. It repeats
+  the clock bar's two right-hand pills so its own pills land to their left
+  instead of on top of them.
 
 ## Power menu (Super+V)
 
@@ -263,12 +268,25 @@ A wofi selection menu for power actions and system updates.
 | `󰚰  Update Only` | Opens update terminal, no power action |
 | `󰌾  Lock` | Runs `hyprlock`/`swaylock`; hidden if neither is installed |
 | `󰤄  Suspend` | `loginctl suspend` |
+| `󰔛  Shutdown Timer` | Pick or type a delay (`20`, `45m`, `1h30`) — see below |
+| `󰔞  Cancel Timer (…)` | Only while a timer runs; shows the time left |
 | `󰅖  Cancel` | Dismiss menu |
 
 The power actions keep the positions they have always had, new entries are
 appended rather than inserted, and `Cancel` stays last, so the order stays
 predictable under muscle memory. Only one power session can be open at a time
 (`flock`) — two update terminals would race on the pacman database lock.
+
+**Shutdown timer** ([`shutdown_timer.sh`](../hypr/scripts/shutdown_timer.sh)):
+the deadline is one file in `$XDG_RUNTIME_DIR`, and a single background
+ticker re-reads it every second and pokes waybar (`SIGRTMIN+11`), so the red
+`custom/shutdown-timer` pill counts down in the bar and above fullscreen
+windows, and costs nothing while no timer runs. Click the pill to cancel;
+picking a new delay re-arms it. The pill turns into a red block for the last
+minute. At zero it runs `graceful_quit.sh` and `loginctl poweroff` — but it
+holds at `0:00` while pacman's lock exists or the power menu / update
+terminal is open. A suspend freezes the countdown rather than powering off
+the moment the lid opens.
 
 **Update terminal flow** (Artix-aware — no `systemd` in the critical list,
 includes `runit`/`elogind`):
