@@ -13,7 +13,7 @@ input=$(cat)
 } < <(jq -r '
   (.model.display_name // "?"),
   (.effort.level // "-"),
-  (.context_window.used_percentage // 0)
+  (.context_window.used_percentage // 0 | floor)
 ' <<<"$input")
 
 [[ $pct =~ ^[0-9]+$ ]] || pct=0
@@ -23,8 +23,8 @@ reset="${esc}[0m"; dim="${esc}[2m"; bold="${esc}[1m"
 cyan="${esc}[36m"; magenta="${esc}[35m"
 green="${esc}[32m"; yellow="${esc}[33m"; red="${esc}[31m"
 
-if   (( pct >= 80 )); then col=$red
-elif (( pct >= 60 )); then col=$yellow
+if   (( pct > 75 )); then col=$red
+elif (( pct > 50 )); then col=$yellow
 else                       col=$green
 fi
 
