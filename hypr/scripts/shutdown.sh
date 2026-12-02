@@ -59,8 +59,11 @@ CHOICE=$(wofi --dmenu --allow-markup --prompt "$PROMPT" --cache-file /dev/null \
 # so this cannot confuse "Shutdown" with "Update + Shutdown" the way a
 # glob against the whole marked-up line did.
 case "${CHOICE##*  }" in
-    'Lock')             exec "$LOCKER" ;;
-    'Suspend')          exec loginctl suspend ;;
+    # The sleeps let wofi's ~0.2 s fade-out (fadeLayersOut in look.lua) finish:
+    # locking or suspending mid-fade freezes it, and it lingers on return.
+    # 9>&-: the locker must not hold the single-instance lock while locked.
+    'Lock')             sleep 0.25; exec "$LOCKER" 9>&- ;;
+    'Suspend')          sleep 0.25; exec loginctl suspend ;;
     'Shutdown')         "$SCRIPTS_DIR/graceful_quit.sh"; exec loginctl poweroff ;;
     'Reboot')           "$SCRIPTS_DIR/graceful_quit.sh"; exec loginctl reboot ;;
     'Update + Shutdown') POWER_ACTION=poweroff ;;

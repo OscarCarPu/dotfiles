@@ -198,6 +198,7 @@ Driverless IPP queue for the network Epson ET-3850 — see
 - `swaync` — notifications
 - `wofi` — launcher and power menu UI
 - `wlogout` — alt logout UI
+- `hyprlock` — lock screen, only from the power menu (`Super + V` → Lock), never on idle; flat config in `hypr/hyprlock.conf`
 - `kitty` — terminal
 - `starship` — bash prompt on the shared palette (`configs/starship.toml`, init in `bash/.bashrc`)
 - `swaybg` — wallpaper backend

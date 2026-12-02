@@ -266,7 +266,7 @@ A wofi selection menu for power actions and system updates.
 | `󰚰  Update + Shutdown` | Opens update terminal, then shuts down |
 | `󰚰  Update + Reboot` | Opens update terminal, then reboots |
 | `󰚰  Update Only` | Opens update terminal, no power action |
-| `󰌾  Lock` | Runs `hyprlock`/`swaylock`; hidden if neither is installed |
+| `󰌾  Lock` | `hyprlock` with a flat screen (`hypr/hyprlock.conf`: solid background, clock, password). Manual only — no idle lock. Hidden if no locker is installed |
 | `󰤄  Suspend` | `loginctl suspend` |
 | `󰔛  Shutdown Timer` | Pick or type a delay (`20`, `45m`, `1h30`) — see below |
 | `󰔞  Cancel Timer (…)` | Only while a timer runs; shows the time left |

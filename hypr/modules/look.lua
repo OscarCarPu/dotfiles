@@ -67,6 +67,10 @@ hl.animation({ leaf = "windowsOut", enabled = true, speed = 7,  bezier = "easeOu
 hl.animation({ leaf = "border",     enabled = true, speed = 10, bezier = "easeOutExpo" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 7,  bezier = "easeOutExpo" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 6,  bezier = "easeOutExpo" })
+-- Shell surfaces (wofi, notifications) fade out in ~0.2 s instead of the
+-- window-length fade; shutdown.sh waits that long before Lock/Suspend so the
+-- frozen frame of the closing menu is not what you see on return.
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 2, bezier = "easeOutExpo" })
 
 -- Blur behind the shell surfaces. ignore_alpha skips the fully transparent
 -- margins (floating bar, notification gaps) so only the panels are frosted.
