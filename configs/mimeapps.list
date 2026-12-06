@@ -5,6 +5,7 @@ text/html=librewolf.desktop
 x-scheme-handler/http=librewolf.desktop
 x-scheme-handler/https=librewolf.desktop
 x-scheme-handler/about=librewolf.desktop
+x-scheme-handler/mailto=gmail-compose.desktop
 x-scheme-handler/unknown=librewolf.desktop
 x-scheme-handler/smowlcm=smowlcm.desktop
 x-scheme-handler/pttp=CiscoPacketTracerPtsa-9.0.1.desktop

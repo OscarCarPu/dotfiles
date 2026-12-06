@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Gmail (LibreWolf)
+Exec=gmail-compose %u
+Terminal=false
+Type=Application
+Icon=librewolf
+NoDisplay=true
+MimeType=x-scheme-handler/mailto;

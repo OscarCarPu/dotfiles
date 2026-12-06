@@ -1,0 +1,6 @@
+#!/bin/bash
+# mailto: handler — open Gmail compose in LibreWolf. Without this, the only
+# .desktop declaring x-scheme-handler/mailto is firefox.desktop, so xdg-open
+# launched Firefox.
+url=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "${1:-mailto:}")
+exec librewolf "https://mail.google.com/mail/?extsrc=mailto&url=$url"
