@@ -27,7 +27,7 @@ Nunca la pregunta literal de antes: misma idea con caso, datos o formulación nu
 - ¿En qué se diferencia [A] de [B] y cuándo importa?
 - Enuncia el procedimiento de [técnica] y resuelve [mini-problema con datos nuevos].
 - ¿Cómo se conecta [bloque 1] con [bloque 3]?
-- Lo marcado `+` o fallado antes, reformulado.
+- Lo que faltó en la ronda de memoria o se falló antes, reformulado.
 
 ## Test de tema y repaso final
 
