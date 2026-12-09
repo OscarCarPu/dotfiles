@@ -44,7 +44,7 @@ Las soluciones y claves en ficheros que él puede abrir son la excepción a la r
 ### 3. Comprobar y cerrar
 
 1. Compila los `.typ` con `typst compile` y corrige lo que falle (luego borra los PDF generados salvo `guia.pdf`, cómodo para el móvil).
-2. Si usará el modelo local: comprueba que `llama-server` existe y que el modelo está en `~/models` (ver `tutor-local --help`); si nunca se ha probado, que ejecute `! tutor-local --check` antes de salir. Explícale en dos líneas: `tutor-local -b N` desde la carpeta del tema, solo para dudas, todo queda en `offline/log-local.md`, `/salir` para pararlo y ahorrar batería.
+2. Si usará el modelo local: comprueba que `llama-server` existe y que el modelo está en `~/models` (ver `tutor-local --help`); si nunca se ha probado, que ejecute `! tutor-local --check` antes de salir. Explícale en dos líneas: `tutor-local -b N` desde la carpeta del tema (al abrir un bloque tarda unos 2 min en leerlo: que lo abra antes de empezar la lectura; luego, 20-40 s por duda), solo para dudas, todo queda en `offline/log-local.md`, `/salir` para pararlo y ahorrar batería.
 3. En el progreso: Registro «preparado offline AAAA-MM-DD: bloques …, preguntas de repaso …» (los enunciados breves, para no repetirlos), y `## Preferencias` sin cambios.
 4. Cierra con: qué hay en `offline/`, por dónde empezar, cuántas horas cubre, y que al volver te diga «ya tengo conexión» o abra la sesión del tema.
 
