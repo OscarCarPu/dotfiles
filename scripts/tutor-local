@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Tutor local sin conexión para la skill estudio-offline.
+
+Contesta dudas sobre el material de un bloque con un modelo local (llama-server de llama.cpp),
+usando solo el texto que estudio-offline dejó en offline/contexto/b<N>.txt, y apunta cada
+pregunta y respuesta en offline/log-local.md para que Claude la revise al volver la conexión.
+No corrige ni resuelve ejercicios: eso queda para Claude.
+
+  tutor-local [-b N]        chat sobre el bloque N (desde la carpeta del tema)
+  tutor-local --check       arranca el modelo, mide la velocidad y lo para (probar antes del viaje)
+  tutor-local --stop        para el servidor si se quedó arrancado
+
+Dentro del chat:  /b N  cambia de bloque · /salir (o Ctrl-D) termina y para el modelo.
+
+Variables: TUTOR_MODEL (ruta del .gguf), TUTOR_PORT (8091), TUTOR_CTX (16384),
+TUTOR_THREADS (4, para generar) y TUTOR_THREADS_BATCH (16, para leer el texto).
+
+Si el bloque cabe (unos 6000 tokens), se manda entero y siempre igual: llama-server lo guarda
+en caché y solo lo lee al abrir el bloque (en CPU, ~1 min); las dudas siguientes van rápidas.
+Si no cabe, se mandan solo las páginas más relevantes para cada duda.
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+MODEL = Path(os.environ.get("TUTOR_MODEL", Path.home() / "models/Qwen3.5-35B-A3B-UD-Q4_K_XL.gguf"))
+PORT = int(os.environ.get("TUTOR_PORT", "8091"))
+CTX = int(os.environ.get("TUTOR_CTX", "16384"))
+THREADS = os.environ.get("TUTOR_THREADS", "4")
+THREADS_BATCH = os.environ.get("TUTOR_THREADS_BATCH", str(os.cpu_count() or 8))
+WHOLE_BLOCK_TOKENS = 6000
+URL = f"http://127.0.0.1:{PORT}"
+STATE = Path.home() / ".cache/tutor-local"
+PIDFILE = STATE / "server.pid"
+OFFLINE = Path("offline")
+PAGE_RE = re.compile(r"^=== p\. (\S+) ===\s*$", re.M)
+PAGES_PER_QUESTION = 3
+HISTORY_TURNS = 4
+
+SYSTEM = """Eres un tutor de apoyo que funciona sin conexión mientras el estudiante no tiene acceso a su tutor principal (Claude). Respondes en castellano, breve y claro.
+
+Reglas:
+- Usa SOLO el fragmento del material que se te da. Cita la página como (p. X).
+- Si la respuesta no está en el fragmento o no estás seguro, dilo claramente: «No lo encuentro en este fragmento: apúntalo para Claude». No inventes.
+- Explica dudas de comprensión. No resuelvas ejercicios ni des soluciones, ni corrijas esquemas o respuestas: si te lo piden, explica el concepto que usan y di que la corrección queda para Claude.
+- Si algo del material te parece ambiguo o erróneo, dilo."""
+
+
+# ---------- servidor ----------
+
+def healthy():
+    try:
+        with urllib.request.urlopen(URL + "/health", timeout=2) as r:
+            return r.status == 200
+    except (urllib.error.URLError, OSError):
+        return False
+
+
+def start_server():
+    if healthy():
+        return False
+    if not MODEL.exists():
+        sys.exit(f"No encuentro el modelo en {MODEL} (TUTOR_MODEL para otra ruta).")
+    exe = "llama-server"
+    if subprocess.run(["which", exe], capture_output=True).returncode:
+        sys.exit("Falta llama-server: instala el paquete llama-cpp.")
+    STATE.mkdir(parents=True, exist_ok=True)
+    log = open(STATE / "server.log", "w")
+    p = subprocess.Popen(
+        [exe, "-m", str(MODEL), "--port", str(PORT), "--host", "127.0.0.1",
+         "-c", str(CTX), "-t", THREADS, "-tb", THREADS_BATCH,
+         "--jinja", "--reasoning-budget", "0"],
+        stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    PIDFILE.write_text(str(p.pid))
+    print("Cargando el modelo", end="", flush=True)
+    for _ in range(600):
+        if p.poll() is not None:
+            sys.exit(f"\nllama-server se cerró; mira {STATE / 'server.log'}")
+        if healthy():
+            print(" listo.")
+            return True
+        print(".", end="", flush=True)
+        time.sleep(1)
+    sys.exit("\nEl modelo no arrancó en 10 min.")
+
+
+def stop_server():
+    if not PIDFILE.exists():
+        return
+    try:
+        os.killpg(int(PIDFILE.read_text()), signal.SIGTERM)
+    except (ProcessLookupError, ValueError, PermissionError):
+        pass
+    PIDFILE.unlink(missing_ok=True)
+
+
+def chat(messages, stream=True, max_tokens=None):
+    body = json.dumps({
+        "messages": messages, "stream": stream, "temperature": 0.3, "cache_prompt": True,
+        **({"max_tokens": max_tokens} if max_tokens else {}),
+        "chat_template_kwargs": {"enable_thinking": False},
+    }).encode()
+    req = urllib.request.Request(URL + "/v1/chat/completions", body,
+                                 {"Content-Type": "application/json"})
+    out = []
+    with urllib.request.urlopen(req, timeout=600) as r:
+        if not stream:
+            return json.load(r)["choices"][0]["message"]["content"]
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data: ") or line == "data: [DONE]":
+                continue
+            delta = json.loads(line[6:])["choices"][0].get("delta", {}).get("content") or ""
+            out.append(delta)
+            print(delta, end="", flush=True)
+    print()
+    return "".join(out)
+
+
+# ---------- material ----------
+
+def norm(s):
+    s = unicodedata.normalize("NFD", s.lower())
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def words(s):
+    return [w for w in re.findall(r"[a-z0-9]+", norm(s)) if len(w) >= 4]
+
+
+def load_block(n):
+    f = OFFLINE / "contexto" / f"b{n}.txt"
+    if not f.exists():
+        return None
+    text = f.read_text()
+    parts = PAGE_RE.split(text)
+    pages = [(parts[i], parts[i + 1].strip()) for i in range(1, len(parts) - 1, 2)]
+    return pages or [("?", text.strip())]
+
+
+def pick_pages(pages, query):
+    q = set(words(query))
+    if not q:
+        return pages[:PAGES_PER_QUESTION]
+    docs = [words(t) for _, t in pages]
+    df = {w: sum(w in set(d) for d in docs) for w in q}
+    n = len(pages)
+
+    def score(d):
+        return sum(d.count(w) * math.log(1 + n / df[w]) for w in q if df[w])
+
+    ranked = sorted(range(n), key=lambda i: score(docs[i]), reverse=True)
+    best = sorted(ranked[:PAGES_PER_QUESTION]) if score(docs[ranked[0]]) > 0 else list(range(min(n, PAGES_PER_QUESTION)))
+    return [pages[i] for i in best]
+
+
+def est_tokens(pages):
+    return int(1.6 * sum(len(t.split()) for _, t in pages))
+
+
+def context_for(pages, query):
+    """Bloque entero si cabe (prefijo estable que llama-server cachea); si no, páginas relevantes."""
+    if est_tokens(pages) <= WHOLE_BLOCK_TOKENS:
+        return pages
+    return pick_pages(pages, query)
+
+
+def system_msg(chosen):
+    frag = "\n\n".join(f"[p. {p}]\n{t}" for p, t in chosen)
+    return {"role": "system", "content": SYSTEM + "\n\nFragmento del material:\n\n" + frag}
+
+
+def warm_up(pages):
+    if est_tokens(pages) > WHOLE_BLOCK_TOKENS:
+        return
+    print(f"Leyendo el bloque (~{est_tokens(pages)} tokens; en CPU tarda, solo esta vez)...", end="", flush=True)
+    t = time.time()
+    try:
+        chat([system_msg(pages), {"role": "user", "content": "Listo."}], stream=False, max_tokens=1)
+        print(f" hecho ({time.time() - t:.0f} s).")
+    except (urllib.error.URLError, OSError) as e:
+        print(f" no se pudo: {e}")
+
+
+def blocks_available():
+    d = OFFLINE / "contexto"
+    return sorted(int(m.group(1)) for f in d.glob("b*.txt") if (m := re.match(r"b(\d+)\.txt$", f.name)))
+
+
+def log(block, q, pages, a):
+    with open(OFFLINE / "log-local.md", "a") as f:
+        when = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+        f.write(f"\n## {when} · bloque {block}\n**Pregunta:** {q}\n\n"
+                f"**Respuesta del modelo local** (contexto pp. {', '.join(p for p, _ in pages)}):\n\n{a.strip()}\n")
+
+
+# ---------- modos ----------
+
+def check():
+    started = start_server()
+    t = time.time()
+    a = chat([{"role": "system", "content": "Responde en castellano."},
+              {"role": "user", "content": "Explica en tres frases qué es una media muestral."}], stream=True)
+    dtime = time.time() - t
+    print(f"\n~{len(a.split()) / dtime:.1f} palabras/s ({dtime:.0f} s). Modelo: {MODEL.name}")
+    if started:
+        stop_server()
+
+
+def repl(block):
+    avail = blocks_available()
+    if not avail:
+        sys.exit("No hay offline/contexto/b*.txt aquí: lanza tutor-local desde la carpeta del tema preparada con estudio-offline.")
+    if block is None:
+        block = avail[0]
+    pages = load_block(block)
+    if pages is None:
+        sys.exit(f"No hay contexto del bloque {block}. Bloques: {avail}")
+    started = start_server()
+    print(f"Bloque {block} ({len(pages)} pp.). Bloques: {avail}. /b N cambia, /salir termina.\n"
+          "Recuerda: solo dudas; tus intentos van a offline/log.md para Claude.")
+    warm_up(pages)
+    hist = []
+    try:
+        while True:
+            try:
+                q = input(f"\n[b{block}] duda> ").strip()
+            except EOFError:
+                break
+            if not q:
+                continue
+            if q in ("/salir", "/q", "salir"):
+                break
+            if m := re.fullmatch(r"/b\s*(\d+)", q):
+                nb = load_block(int(m.group(1)))
+                if nb is None:
+                    print(f"No hay ese bloque. Bloques: {avail}")
+                else:
+                    block, pages, hist = int(m.group(1)), nb, []
+                    print(f"Bloque {block} ({len(pages)} pp.).")
+                    warm_up(pages)
+                continue
+            prev = hist[-2]["content"] if hist else ""
+            chosen = context_for(pages, q + " " + prev)
+            msgs = [system_msg(chosen)]
+            msgs += hist[-2 * HISTORY_TURNS:] + [{"role": "user", "content": q}]
+            print()
+            try:
+                a = chat(msgs)
+            except (urllib.error.URLError, OSError) as e:
+                print(f"Error con el modelo: {e}")
+                continue
+            hist += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
+            log(block, q, chosen, a)
+    except KeyboardInterrupt:
+        print()
+    finally:
+        if started:
+            stop_server()
+            print("Modelo parado.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-b", "--bloque", type=int)
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--stop", action="store_true")
+    a = ap.parse_args()
+    if a.stop:
+        stop_server()
+    elif a.check:
+        check()
+    else:
+        repl(a.bloque)
+
+
+if __name__ == "__main__":
+    main()

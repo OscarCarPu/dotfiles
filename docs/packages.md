@@ -265,6 +265,9 @@ unmounts all, right-click opens Thunar.
   `jupyter-nbconvert --to pdf` shell out to
 - `typst`, `tinymist`, `typstyle` — Typst compiler, its LSP/live-preview backend, and
   formatter. Typst embeds New Computer Modern, so no font package is needed
+- `llama-cpp` — local LLM inference (`llama-server`); `scripts/tutor-local` uses it
+  with `~/models/Qwen3.5-35B-A3B-UD-Q4_K_XL.gguf` to answer study doubts offline
+  (skill `estudio-offline`). The model is downloaded by hand, not by the installer
 - `qpdf` — reads a PDF's link annotations and destinations as JSON; nvim's PDF
   viewer (`lua/pdfview.lua`) uses it to make index/cross-reference links clickable
 - `texlive-basic`, `texlive-latex`, `texlive-latexrecommended`,

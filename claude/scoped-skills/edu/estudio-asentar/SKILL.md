@@ -21,7 +21,8 @@ El objetivo lo marca la **importancia de la asignatura** (1-3): en 2 (la base), 
 2. **Progreso.** Lee `estudio-progreso.md`. Sin él: tema nuevo → Fase 0; si dice que ya lo empezó, pregunta por dónde iba y reconstruye el plan del material. Con formato antiguo, migra (ver estudio-progreso.md).
 3. **gv.** Ejecuta `estudio-plan estado <proyecto>` y di en una línea lo relevante: hito de hoy o vencido, si el «Repaso semanal» de la asignatura está vencido (ofrécelo, no lo impongas) y la deuda de la asignatura (suma la de todos sus progresos). Si gv da por vencido un bloque que el progreso ya cerró, dile que lo marque hecho.
 4. **Plan en curso sin hitos.** Si quedan bloques pendientes y no hay `gv-plan.json` en la carpeta del tema, haz una vez el paso 10 de la Fase 0 con los ids existentes. Si `gv-plan.json` existe, no vuelvas a aplicar salvo para «Replanificar un tema».
-5. Tras una compactación de contexto, relee este SKILL.md y el progreso antes de seguir.
+5. **Sin conexión.** Si en la carpeta del tema hay `offline/log.md` con contenido y sin `offline/REVISADO`, antes de nada reconcilia con la skill `estudio-offline`. Si dice que va a estar sin conexión, prepara el paquete con esa skill.
+6. Tras una compactación de contexto, relee este SKILL.md y el progreso antes de seguir.
 
 ## gv (la app de tareas del usuario)
 
@@ -112,7 +113,7 @@ Test de tema: pendiente
 - Estado del bloque: `asentado` (veredicto aceptable), `flojo` (ajustar, rehacer o práctica fallada) o `no asentado` (paso activo saltado o hecho por ti).
 - `Test de tema`: `pendiente` o `hecho AAAA-MM-DD`.
 - En Registro, el enunciado breve de cada pregunta de repaso (nunca la respuesta), para no repetirlas.
-- Nunca escribas soluciones ni respuestas de test en ficheros que él pueda abrir.
+- Nunca escribas soluciones ni respuestas de test en ficheros que él pueda abrir, salvo en el paquete `offline/` de `estudio-offline`.
 - **Migrar un formato antiguo**: pon el id gv en la cabecera; rellena Repasos con la fecha de estudio de cada bloque hecho; «Conceptos flojos» pasa a Flojos y «Hechos» a Registro; lo saltado u omitido (test final, práctica, lecturas) va a Deuda con su fecha, salvo que conste descartado expresamente. Confirma una vez las preferencias antiguas que eviten práctica o test.
 
 ## Bucle por bloque
