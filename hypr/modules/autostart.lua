@@ -18,6 +18,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type text  --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("udiskie -a -n")
+    hl.exec_cmd("awatcher")
 end)
 
 -- Legacy `exec` (as opposed to `exec-once`): runs at config parse time and

@@ -363,6 +363,10 @@ echo 'test' | pandoc -o /tmp/t.pdf   # exits 0 and writes a PDF, or names the mi
   `scripts/smowlcm-launch`, which clears the `Singleton*` locks it leaves
   behind when killed instead of closed — otherwise it refuses to start,
   mid-exam
+- `awatcher-bundle-bin` (AUR) — ActivityWatch with Wayland-capable window/idle
+  watchers and the aw-server bundled; UI on `localhost:5600`. Started from
+  `hypr/modules/autostart.lua`. Browser tabs come from the LibreWolf add-on
+  ActivityWatch Web Watcher (`aw-watcher-web`)
 - `discord` — voice/text chat
 - `telegram-desktop` — Telegram chat client (Arch `[extra]`)
 - `spotify` — runs on workspace 3
