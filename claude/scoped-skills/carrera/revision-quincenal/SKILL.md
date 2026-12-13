@@ -1,6 +1,6 @@
 ---
 name: revision-quincenal
-description: Revisión quincenal del plan de carrera de Oscar (cada dos lunes). Mide el % de tiempo real por proyecto desde gv, repasa el tiempo total, los huecos y las pérdidas de tiempo del periodo, le pregunta el % de avance, lo que obtiene y lo que falla de cada uno, decide si añadir un proyecto, reducir expectativas o reajustar los %, y lo apunta en revisiones.md sin contenido concreto. Usar cuando diga "revisión quincenal", "revisión de carrera", "toca la revisión del lunes" o /revision-quincenal.
+description: Revisión quincenal de vida de Oscar (cada dos lunes), centrada en carrera y estudios pero también en hábitos, salud y finanzas. Mide el % de tiempo real por proyecto desde gv, repasa el tiempo total, los huecos y las pérdidas de tiempo del periodo, le pregunta el % de avance, lo que obtiene y lo que falla de cada uno, decide si añadir un proyecto, reducir expectativas o reajustar los %, repasa el problema de vida activo con sus indicadores y lo apunta en revisiones.md sin contenido concreto. Usar cuando diga "revisión quincenal", "revisión de carrera", "revisión de vida", "toca la revisión del lunes" o /revision-quincenal.
 ---
 
 # Revisión quincenal
@@ -42,6 +42,15 @@ conclusiones generales, nunca horas.
 
 Si no sabe algo, apunta "sin dato". No lo inventes ni lo deduzcas del repositorio.
 
+## 3b. Repasar la vida
+
+1. **Problema activo** (`plan.md` §4): reúne sus indicadores del periodo, todos de fuentes automáticas
+   (el móvil, de `habitos/movil/resumen.csv` y `habitos/movil/bienestar.csv`, que llena la skill `volcado-movil`; si no hay volcado de hoy, ofrece hacerlo; lo que esté en `gv` o en el registro del ordenador, sácalo tú) y
+   compáralos con la quincena anterior. Nunca le pidas que apunte el ocio a mano. Pregúntale qué medidas
+   cumplió, cuáles no y por qué.
+2. **Salud y finanzas:** una pregunta corta: ¿algo va mal? Si sí, apúntalo; si se repite, propón que pase
+   a ser el problema activo cuando se cierre el actual.
+
 ## 4. Decidir
 
 Con los datos, da una recomendación sobre cada punto, sin repasar todas las opciones:
@@ -52,6 +61,7 @@ Con los datos, da una recomendación sobre cada punto, sin repasar todas las opc
   de 2027).
 - ¿Hay que **reajustar los %** porque el tiempo real se aleja del plan?
 - ¿Qué falla y qué no?
+- Problema activo: ¿mejora? Si no mejora en dos quincenas, recomienda reforzar una medida concreta.
 
 ## 5. Apuntar
 

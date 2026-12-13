@@ -1,6 +1,6 @@
 ---
 name: revision-trimestral
-description: Revisión trimestral del plan de carrera de Oscar, el primer día de cada trimestre (1 ene, 1 abr, 1 jul, 1 oct). Hace el balance del trimestre que acaba, resume lo que piden las ofertas, elige los proyectos o certificaciones del siguiente con su % de tiempo y deja la tarea de la siguiente revisión en gv. Usar cuando diga "revisión trimestral", "planificación del trimestre", "revision Q planificacion Q" o /revision-trimestral.
+description: Revisión trimestral de vida de Oscar (carrera y estudios sobre todo, más hábitos, salud y finanzas), el primer día de cada trimestre (1 ene, 1 abr, 1 jul, 1 oct). Hace el balance del trimestre que acaba, resume lo que piden las ofertas, elige los proyectos o certificaciones del siguiente con su % de tiempo y deja la tarea de la siguiente revisión en gv. Usar cuando diga "revisión trimestral", "planificación del trimestre", "revision Q planificacion Q" o /revision-trimestral.
 ---
 
 # Revisión trimestral
@@ -21,6 +21,12 @@ horas en los archivos).
 Por cada proyecto, pregunta a Oscar y apunta: % final de avance, % de tiempo real frente al planeado,
 **qué se ha obtenido** y qué falló. Sin contenido concreto. Si algo está a medias, di qué opción
 recomiendas: cerrarlo, seguir o dejarlo en la cola.
+
+## 2b. Balance de vida
+
+Con los indicadores del problema activo (`plan.md` §4) de todo el trimestre: ¿se ha resuelto? Si sí,
+pregunta qué toca ahora (hábitos, salud o finanzas) y propón uno solo, con pocas medidas y un indicador
+medible. Repasa en una línea la salud y las finanzas.
 
 ## 3. Mirar las ofertas
 
@@ -47,7 +53,7 @@ Espera su confirmación antes de escribir.
 ## 5. Apuntar
 
 1. Añade la entrada arriba de `revisiones.md` con la plantilla trimestral.
-2. Reescribe `plan.md` §3 con el trimestre nuevo y §4 con las fechas siguientes. Actualiza
+2. Reescribe `plan.md` §3 con el trimestre nuevo, §4 con la vida y §5 con las fechas siguientes. Actualiza
    `proyectos-futuros.md` (estados, entradas y salidas de la cola).
 3. En `gv`, con su OK:
    - Marca como hecha la tarea de esta revisión (`finished_at`).
