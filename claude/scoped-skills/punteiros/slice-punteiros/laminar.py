@@ -34,7 +34,8 @@ import arcos_agujeros as A
 
 P = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
 U = os.path.expanduser('~/.dotfiles/configs/OrcaSlicer/user/default/')
-SISTEMA = os.path.expanduser('~/.config/OrcaSlicer/system/*/*/*.json')
+SISTEMA = os.path.expanduser('~/.config/OrcaSlicer/system/*/*/*.json')   # Orca <= 2.4
+ORCA_GIT = 'https://github.com/SoftFever/OrcaSlicer.git'
 MAQUINA = 'machine/core-one-obxidian.json'
 PROCESO = 'process/core-one-{m}-obxidian-quality-punteiros.json'
 FILAMENTO = {'pla': 'filament/core-one-pla-polymaker-panchroma.json', 'asa': 'filament/core-one-asa.json'}
@@ -158,19 +159,40 @@ def congelar(ver):
     print('perfiles y laminado congelados en %s' % os.path.relpath(d, P))
 
 
+def perfiles_sistema():
+    """JSON de los perfiles de sistema. Orca >= 2.5 los empaqueta en *.opc: se toman del código fuente de la
+    versión instalada (Prusa y OrcaFilamentLibrary), clonados una vez en ~/.cache/orca-perfiles/<versión>."""
+    fs = glob.glob(SISTEMA)
+    if fs:
+        return fs
+    ver = re.search(r'OrcaSlicer-([\d.]+)', subprocess.run(['orca-slicer', '--help'], capture_output=True,
+                                                            text=True).stdout).group(1)
+    d = os.path.expanduser('~/.cache/orca-perfiles/' + ver)
+    if not os.path.isdir(os.path.join(d, 'resources/profiles/Prusa')):
+        shutil.rmtree(d, ignore_errors=True)
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', 'v' + ver, '--filter=blob:none',
+                        '--sparse', ORCA_GIT, d], check=True)
+        subprocess.run(['git', '-C', d, 'sparse-checkout', 'set', 'resources/profiles/Prusa',
+                        'resources/profiles/OrcaFilamentLibrary'], check=True)
+    return glob.glob(os.path.join(d, 'resources/profiles/*/**/*.json'), recursive=True)
+
+
 def aplanar(resueltos=None):
     if resueltos:                                    # perfiles congelados de una versión, ya resueltos
         def go_r(path, typ, **ov):
             r = json.load(open(os.path.join(resueltos, path))); r.update(ov); return r
         return go_r
     idx = {}
-    for f in glob.glob(SISTEMA):
+    for f in perfiles_sistema():
         try:
             d = json.load(open(f))
         except Exception:
             continue
-        if 'name' in d:
+        if isinstance(d, dict) and 'name' in d:
             idx.setdefault(d['name'], d)
+            for alias in str(d.get('renamed_from', '')).split(';'):   # nombres antiguos de la 2.5
+                if alias:
+                    idx.setdefault(alias, d)
 
     def res(d):
         if 'inherits' in d and d['inherits'] in idx:
@@ -255,7 +277,8 @@ def main():
     ajustes = dict(a[i + 1].split('=', 1) for i, x in enumerate(a) if x == '--ajuste')
     aj_maq = {k: ajustes.pop(k) for k in list(ajustes) if k in m}   # claves de máquina (wipe, retracción…)
     p = go(PROCESO.format(m=mat), 'process',
-           compatible_printers=[m['inherits']], compatible_printers_condition='', **proc_aj, **ajustes)
+           compatible_printers=[], compatible_printers_condition='', compatible_prints=[],
+           compatible_prints_condition='', **proc_aj, **ajustes)
     base = float(p['layer_height'])
     p['enforce_support_layers'] = '0' if seg or not z_escalon or stl == 'punteiro_do_arriba_pie' else \
         str(int(-(-round((z_escalon - PRIMERA) / base, 6) // 1)) + 2)
@@ -275,6 +298,7 @@ def main():
         m['layer_change_gcode'] = lc + ('\n{if layer_num > 0}G1 Z{layer_z + 1} F720 ; espera entre capas\n'
                                         'G1 X%g Y%g F7200\nG4 S%g\n{endif}' % (CAMA[0] - 10, CAMA[1] - 10, espera))
         f['slow_down_for_layer_cooling'] = ['0']
+    m.pop('inherits', None)       # Orca 2.5 no resuelve un preset que herede: va aplanado y sin compatibilidades
     for k, d in (('m', m), ('p', p), ('f', f)):
         json.dump(d, open(os.path.join(w, k + '.json'), 'w'), indent=1)
     if seg:
