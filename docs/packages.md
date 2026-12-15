@@ -93,6 +93,7 @@ Dual-boot with Windows (and a neighbouring Arch install) on one ESP — see
 - `networkmanager`, `networkmanager-runit`
 - `iw` — wireless inspection (`iw dev`, link and signal info)
 - `openssh`
+- `traceroute` — route tracing (`traceroute <host>`)
 - `cloudflared-bin` (AUR) — homelab tunnel client; `~/.ssh/config` routes
   `ssh.lab-ocp.com` and `git-ssh.lab-ocp.com` through it via `ProxyCommand`
 - `nss` — provides `certutil`, which `install.sh` uses to trust the AutoFirma
