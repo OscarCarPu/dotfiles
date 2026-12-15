@@ -144,6 +144,7 @@ SYSTEM_GROUPS=(
     adbusers
     realtime
     vboxusers
+    wireshark
 )
 
 # Every link target is built from $(pwd), so running from anywhere else would

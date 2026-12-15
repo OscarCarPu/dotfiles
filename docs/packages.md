@@ -102,6 +102,8 @@ Dual-boot with Windows (and a neighbouring Arch install) on one ESP — see
   without it the laptop drifts (minutes per week). `install.sh --system`
   symlinks `configs/chrony.conf` to `/etc/chrony.conf` and activates the
   `chrony` runit service
+- `wireshark-qt` — packet capture GUI (pulls in `wireshark-cli`). Capturing
+  without root needs the `wireshark` group, which `install.sh --system` adds
 
 ## Bluetooth
 
