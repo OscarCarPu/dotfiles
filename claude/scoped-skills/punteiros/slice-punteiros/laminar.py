@@ -417,7 +417,7 @@ def modificador(x, tipo, r0, r1, z0, z1, lados=64):
                    % (path, nid, uuid.uuid4(), tr) + m_.group(2), s, count=1, flags=re.S)
         t = tr.split()
         mat = ' '.join([t[0], t[3], t[6], t[9], t[1], t[4], t[7], t[10], t[2], t[5], t[8], t[11], '0', '0', '0', '1'])
-        c = re.sub(r'(<object id="%s">.*?</part>)' % oid,
+        c = re.sub(r'(<object id="%s"[^>]*>.*?</part>)' % oid,      # 2.5 añade atributos (auto_drop)
                    lambda m_: m_.group(1) + '\n    <part id="%d" subtype="%s">\n      <metadata key="name" '
                    'value="%s"/>\n      <metadata key="matrix" value="%s"/>\n    </part>' % (nid, tipo, tipo, mat),
                    c, count=1, flags=re.S)
