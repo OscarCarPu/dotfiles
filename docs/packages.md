@@ -362,6 +362,8 @@ echo 'test' | pandoc -o /tmp/t.pdf   # exits 0 and writes a PDF, or names the mi
   site breaks, it tells you whether it is LibreWolf's hardening or the site
 - `google-chrome` — the Blink build some sites (and DRM/proctoring flows)
   require and refuse to accept Chromium for
+- `torbrowser-launcher` — downloads, verifies (GPG) and updates the official
+  Tor Browser into `~/.local/share/torbrowser` (Arch `[extra]`)
 - `smowlcm` (AUR) — SMOWL proctoring client for UOC exams. Launched through
   `scripts/smowlcm-launch`, which clears the `Singleton*` locks it leaves
   behind when killed instead of closed — otherwise it refuses to start,
