@@ -133,6 +133,8 @@ PipeWire for the card.
   tuner, meters)
 - `realtime-privileges` — rtprio 98 / memlock limits for the audio engine
 - `fmit` (AUR) — standalone chromatic instrument tuner
+- `supercollider`, `sc3-plugins` — audio engine behind TidalCycles (SuperDirt)
+- `ghc`, `cabal-install` — Haskell toolchain that runs Tidal
 
 `realtime-privileges` drops limits in `/etc/security/limits.d/` that only apply
 to members of the `realtime` group, added by `install.sh --system`. Without
@@ -186,6 +188,32 @@ Two things the profile assumes, both from that sample:
   at 300 Hz. With a drone sounding, drop that to ~90 Hz or the roncón goes with
   it.
 - **Punteiro in Do.** The fundamental measured 527 Hz (Do5, +13 cents).
+
+### TidalCycles
+
+Live coding from nvim (`nvim/lua/plugins/tidal.lua`, `*.tidal` files). The
+Tidal library and the SuperDirt quark are not pacman packages; `install-packages.sh`
+installs them (`cabal install --lib tidal`, then the SuperDirt quark through
+`sclang`). nvim opens a GHCi terminal with Tidal plus a `pw-jack sclang` one
+running SuperDirt, on first send.
+
+Arch's `ghc` and `haskell-*` packages ship only the dynamic libraries, so the
+script builds Tidal and its dependencies shared-only (`shared: True`,
+`library-vanilla: False` in a temporary cabal config; `ghc-static` is not
+needed). `random` and `primitive` are forced to build from source because stale
+registrations of them in GHC's global package db break linking.
+
+All mappings are buffer-local to `tidal` files:
+
+| Key | Action |
+|---|---|
+| `<C-e>`, `<leader>tt` | send block (paragraph) |
+| `<leader>tl` | send line |
+| `<leader>tv` (visual) | send selection |
+| `<leader>ti` | start Tidal + SuperDirt |
+| `<leader>th` | hush all (shadows the theme picker in tidal buffers) |
+| `<leader>t1`–`t9` | silence stream `dN` |
+| `<leader>t+` / `<leader>t-` | next number on the line up/down, then re-send |
 
 ## Printing
 

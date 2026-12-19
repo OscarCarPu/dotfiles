@@ -67,6 +67,23 @@ if command -v uv >/dev/null 2>&1; then
     "$COLAB_ENV/bin/python" -m ipykernel install --user --name colab --display-name "Python 3 (Colab)"
 fi
 
+# --- TidalCycles (library + SuperDirt) --------------------------------------
+
+if command -v cabal >/dev/null 2>&1 && command -v sclang >/dev/null 2>&1; then
+    echo "Installing Tidal (cabal) and the SuperDirt quark (sclang)..."
+    cabal update
+    cabal_cfg=$(mktemp)
+    cp "$HOME/.config/cabal/config" "$cabal_cfg" 2>/dev/null || true
+    printf 'shared: True\nlibrary-vanilla: False\n' >>"$cabal_cfg"
+    cabal --config-file="$cabal_cfg" install --lib tidal --overwrite-policy=always \
+        --constraint='random source' --constraint='primitive source'
+    rm -f "$cabal_cfg"
+    sc_script=$(mktemp --suffix=.scd)
+    echo 'Quarks.checkForUpdates({Quarks.install("SuperDirt"); 0.exit});' >"$sc_script"
+    QT_QPA_PLATFORM=offscreen sclang -D "$sc_script" || true
+    rm -f "$sc_script"
+fi
+
 # --- cargo-installed ESP32 tooling ----------------------------------------
 
 echo "Installing espup + espflash via cargo (ESP32 toolchain)..."
