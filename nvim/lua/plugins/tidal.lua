@@ -6,7 +6,7 @@ return {
       vim.g.tidal_target = "terminal"
       vim.g.tidal_sc_enable = 1
       -- pw-jack: SuperCollider's JACK client goes through PipeWire, like Ardour.
-      vim.g.tidal_sc_boot_cmd = "pw-jack sclang " .. vim.fn.stdpath "data" .. "/lazy/vim-tidal/boot.sc"
+      vim.g.tidal_sc_boot_cmd = "pw-jack sclang " .. vim.fn.stdpath "config" .. "/tidal-boot.scd"
       vim.g.tidal_no_mappings = 1
     end,
     config = function()

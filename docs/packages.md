@@ -195,7 +195,9 @@ Live coding from nvim (`nvim/lua/plugins/tidal.lua`, `*.tidal` files). The
 Tidal library and the SuperDirt quark are not pacman packages; `install-packages.sh`
 installs them (`cabal install --lib tidal`, then the SuperDirt quark through
 `sclang`). nvim opens a GHCi terminal with Tidal plus a `pw-jack sclang` one
-running SuperDirt, on first send.
+running SuperDirt (`nvim/tidal-boot.scd`: boots the server with a larger RT
+memory and starts SuperDirt; the plugin's own `boot.sc` doesn't boot the
+server), on first send.
 
 Arch's `ghc` and `haskell-*` packages ship only the dynamic libraries, so the
 script builds Tidal and its dependencies shared-only (`shared: True`,
