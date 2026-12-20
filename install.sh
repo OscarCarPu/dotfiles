@@ -167,6 +167,8 @@ fi
 
 link_file() {
     local src="$1" target="$2"
+    # Already resolves to the same file (e.g. via a hand-made symlink chain).
+    [ "$target" -ef "$src" ] && return
     mkdir -p "$(dirname "$target")"
     if [ -L "$target" ]; then
         # A symlink carries no data of its own — safe to replace outright.
@@ -244,7 +246,7 @@ if [ "${1:-}" = "--check" ]; then
         if [ ! -L "$target" ]; then
             bad "$target is not a symlink (expected -> $want)"
             missing=$((missing + 1))
-        elif [ "$(readlink "$target")" != "$want" ]; then
+        elif ! [ "$target" -ef "$want" ]; then
             bad "$target -> $(readlink "$target") (expected $want)"
             missing=$((missing + 1))
         elif [ ! -e "$target" ]; then
