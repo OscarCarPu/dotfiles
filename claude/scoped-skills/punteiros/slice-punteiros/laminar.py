@@ -5,6 +5,7 @@ Uso (desde cualquier sitio):
   python3 laminar.py pla|asa arriba|abajo|anilla [--n N] [--sin-anilla] [--sin-pie] [--espera S] [--version V] [--out DIR] [-f]
   python3 laminar.py pla|asa tramo Z0 Z1 [--n N] [--espera S] [--out DIR] [-f]
   python3 laminar.py pla|asa arriba --hasta Z [...]   # sólo el arranque (pie, espiga, resalte) hasta z modelo Z
+  python3 laminar.py pla|asa abajo --desde Z [...]    # sólo la boca de do_abajo (hueco de la espiga) desde z modelo Z
   python3 laminar.py --congelar V   # copia perfiles (tal cual y resueltos, sin credenciales) y el laminado a stls/vV/
     arriba       do_arriba con pie de agarre (punteiro_do_arriba_pie); --sin-pie usa punteiro_do_arriba
     abajo        do_abajo con anilla; --sin-anilla usa punteiro_do_abajo_sin_anilla
@@ -254,6 +255,12 @@ def main():
         if (parte, extra) != ('arriba', True):
             sys.exit('--hasta sólo con arriba (con pie)')
         nombre_pieza += '_hasta_%g' % hasta
+    desde = float(a[a.index('--desde') + 1]) if '--desde' in a else None
+    if desde is not None:
+        if seg or hasta is not None or parte != 'abajo':
+            sys.exit('--desde sólo con abajo')
+        nombre_pieza = 'punteiro_abajo_desde_%g' % desde
+        diam, d_cama, proc_aj, z_escalon = 33, 33, dict(enable_support='0'), 0
     sop_max = z_escalon + 1
     n = int(a[a.index('--n') + 1]) if '--n' in a else (1 if seg else 2)
     centros = rejilla(n, diam + HUECO, d_cama / 2 + BRIM)
@@ -317,6 +324,14 @@ def main():
                        check=True, capture_output=True)
         # los arcos, del STL entero (misma z que el arranque): los rangos que quedan por encima no hacen nada
         fuente, arcos = os.path.join(w, 'arranque.stl'), ['--stl', os.path.relpath(os.path.join(stls, stl + '.stl'), P)]
+    elif desde is not None:
+        scad = os.path.join(w, 'boca.scad')
+        open(scad, 'w').write('include <%s>\ntranslate([0, 0, -%g]) intersection() { pieza(0, lims, n); losa(%g, 1000); }\n'
+                              % (os.path.join(stls if ver else os.path.join(P, 'scads'), 'punteiro.scad'), desde, desde))
+        subprocess.run(['openscad', '-o', os.path.join(w, 'boca.stl'), '-D', 'pie=0', '-D', 'parte_1=0',
+                        '-D', 'parte_2=0', '-D', 'con_anilla=0', '-D', 'anilla=0', '-D', 'medio=0', scad],
+                       check=True, capture_output=True)
+        fuente, arcos = os.path.join(w, 'boca.stl'), None
     else:
         fuente = os.path.join(stls, stl + '.stl')
         arcos = ['--stl', os.path.relpath(fuente, P)]
@@ -378,7 +393,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     shutil.copy('t.3mf', os.path.join(out, nombre + '.3mf'))
     shutil.copy('o2/plate_1.gcode', destino + '.tmp'); os.replace(destino + '.tmp', destino)   # nunca a medias
-    comprobar(destino, fuente if stl else None, mitad, sop_max, centros, seg, agujeros=hasta is None and not sin_rangos)
+    comprobar(destino, fuente if stl else None, mitad, sop_max, centros, seg,
+              agujeros=hasta is None and desde is None and not sin_rangos)
     shutil.rmtree(w)
 
 
