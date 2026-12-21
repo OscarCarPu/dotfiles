@@ -6,6 +6,8 @@ Uso (desde cualquier sitio):
   python3 laminar.py pla|asa tramo Z0 Z1 [--n N] [--espera S] [--out DIR] [-f]
   python3 laminar.py pla|asa arriba --hasta Z [...]   # sólo el arranque (pie, espiga, resalte) hasta z modelo Z
   python3 laminar.py pla|asa abajo --desde Z [...]    # sólo la boca de do_abajo (hueco de la espiga) desde z modelo Z
+  python3 laminar.py pla|asa arriba --hasta Z --con-boca Z2 [--sin-rango-pie]   # prueba de la unión: arranque x1 y
+                                                     # boca de do_abajo desde Z2 x1 en una placa
   python3 laminar.py --congelar V   # copia perfiles (tal cual y resueltos, sin credenciales) y el laminado a stls/vV/
     arriba       do_arriba con pie de agarre (punteiro_do_arriba_pie); --sin-pie usa punteiro_do_arriba
     abajo        do_abajo con anilla; --sin-anilla usa punteiro_do_abajo_sin_anilla
@@ -18,6 +20,7 @@ Uso (desde cualquier sitio):
                  (se puede repetir; pruebas)
     --perfiles D perfiles ya resueltos de D (machine/, process/, filament/ con los nombres de siempre) en vez de
                  los de dotfiles (pruebas con perfiles antiguos)
+    --sin-rango-pie  el pie a la altura de capa de todo (sin las capas dobles del disco y las pestañas)
     --rangos     con los rangos de los arcos, techos y reborde (descartados; por defecto sólo el del pie)
     --version V  set de la versión V: STL congelados de stls/vV/ y, si están, sus perfiles congelados
                  (stls/vV/perfiles/resueltos/); salida gcode/vV/<mat>/vV_<mat>_<pieza>_xN.*, sin `make`; si ya
@@ -261,9 +264,14 @@ def main():
             sys.exit('--desde sólo con abajo')
         nombre_pieza = 'punteiro_abajo_desde_%g' % desde
         diam, d_cama, proc_aj, z_escalon = 33, 33, dict(enable_support='0'), 0
+    con_boca = float(a[a.index('--con-boca') + 1]) if '--con-boca' in a else None
+    if con_boca is not None:
+        if hasta is None:
+            sys.exit('--con-boca sólo con arriba --hasta')
+        nombre_pieza = 'prueba_union'
     sop_max = z_escalon + 1
-    n = int(a[a.index('--n') + 1]) if '--n' in a else (1 if seg else 2)
-    centros = rejilla(n, diam + HUECO, d_cama / 2 + BRIM)
+    n = 1 if con_boca is not None else int(a[a.index('--n') + 1]) if '--n' in a else (1 if seg else 2)
+    centros = rejilla(n + (con_boca is not None), diam + HUECO, d_cama / 2 + BRIM)
     nombre = '%s_%s_%s_x%d' % ('v' + ver if ver else time.strftime('%d_%m'), mat, nombre_pieza, n)
     destino = os.path.join(out, nombre + '.gcode')
     if os.path.exists(destino) and '-f' not in a:
@@ -325,23 +333,20 @@ def main():
         # los arcos, del STL entero (misma z que el arranque): los rangos que quedan por encima no hacen nada
         fuente, arcos = os.path.join(w, 'arranque.stl'), ['--stl', os.path.relpath(os.path.join(stls, stl + '.stl'), P)]
     elif desde is not None:
-        scad = os.path.join(w, 'boca.scad')
-        open(scad, 'w').write('include <%s>\ntranslate([0, 0, -%g]) intersection() { pieza(0, lims, n); losa(%g, 1000); }\n'
-                              % (os.path.join(stls if ver else os.path.join(P, 'scads'), 'punteiro.scad'), desde, desde))
-        subprocess.run(['openscad', '-o', os.path.join(w, 'boca.stl'), '-D', 'pie=0', '-D', 'parte_1=0',
-                        '-D', 'parte_2=0', '-D', 'con_anilla=0', '-D', 'anilla=0', '-D', 'medio=0', scad],
-                       check=True, capture_output=True)
-        fuente, arcos = os.path.join(w, 'boca.stl'), None
+        fuente, arcos = boca(w, stls if ver else os.path.join(P, 'scads'), desde), None
     else:
         fuente = os.path.join(stls, stl + '.stl')
         arcos = ['--stl', os.path.relpath(fuente, P)]
     sin_rangos = '--rangos' not in a
     if sin_rangos:
         arcos = None
-    for i in range(1, n + 1):
-        shutil.copy(fuente, os.path.join(w, '%s%d.stl' % (parte, i)))
+    piezas = ['%s%d.stl' % (parte, i) for i in range(1, n + 1)]
+    for pz in piezas:
+        shutil.copy(fuente, os.path.join(w, pz))
+    if con_boca is not None:
+        boca(w, stls if ver else os.path.join(P, 'scads'), con_boca); piezas.append('boca.stl')
     xml = None if parte == 'anilla' else ('<?xml version="1.0" encoding="utf-8"?>\n<objects>\n' + ''.join(
-        ' <object id="%d">\n </object>\n' % i for i in range(1, n + 1)) + '</objects>') if arcos is None else subprocess.run(
+        ' <object id="%d">\n </object>\n' % i for i in range(1, len(piezas) + 1)) + '</objects>') if arcos is None else subprocess.run(
         [sys.executable, 'arcos_agujeros.py', mitad, '--base', str(base), '--xml', ','.join('0' * n)] + arcos,
         cwd=P, check=True, capture_output=True, text=True).stdout
     if arcos is not None and parte != 'anilla':
@@ -350,7 +355,7 @@ def main():
         off = seg[0] if seg else min(v[2] for v in A.vertices(fuente))
         if (seg[1] if seg else hasta if hasta is not None else 1e9) > REBORDE['z0']:
             xml = reborde(xml, base, off)
-    if stl == 'punteiro_do_arriba_pie':
+    if stl == 'punteiro_do_arriba_pie' and '--sin-rango-pie' not in a:
         # rango del disco: capas de 2·base que acaban en un punto de la rejilla de base (no mueve los agujeros);
         # Orca busca la capa siguiente en print_z + ½·min_layer_height, que queda fuera a partir de esa z
         k = -(-round((DISCO - PRIMERA) / (2 * base), 6) // 1)
@@ -362,14 +367,14 @@ def main():
         rng += ['   <option opt_key="%s">%s</option>' % kv for kv in DISCO_AJUSTES.items()]
         rng += ['  </range>', '  <range min_z="%g" max_z="%g">' % (fin - base / 2, fin2 - base / 2),
                 '   <option opt_key="layer_height">%g</option>' % (2 * base), '  </range>']
-        xml = re.sub(r'(<object id="\d+">)', lambda m_: m_.group(1) + '\n' + '\n'.join(rng), xml)
+        xml = re.sub(r'(<object id="\d+">)', lambda m_: m_.group(1) + '\n' + '\n'.join(rng), xml, count=n)
 
     S = ['orca-slicer', '--datadir', os.path.expanduser('~/.config/OrcaSlicer'),
          '--load-settings', os.path.join(w, 'm.json') + ';' + os.path.join(w, 'p.json'),
          '--load-filaments', os.path.join(w, 'f.json')]
     os.chdir(w); os.makedirs('o1')
     if run(S + ['--arrange', '1', '--export-3mf', 'plate.3mf', '--outputdir', 'o1'] +
-           ['%s%d.stl' % (parte, i) for i in range(1, n + 1)], 'l1.txt'):
+           piezas, 'l1.txt'):
         sys.exit('falla la 1.ª pasada: %s/l1.txt' % w)
     x = os.path.join(w, 'x'); zipfile.ZipFile('o1/plate.3mf').extractall(x)
     if xml:
@@ -398,6 +403,16 @@ def main():
     shutil.rmtree(w)
 
 
+def boca(w, d, z):
+    """STL en w de do_abajo desde z modelo z hasta el corte, bajado a z 0 (el hueco de la espiga)."""
+    scad = os.path.join(w, 'boca.scad')
+    open(scad, 'w').write('include <%s>\ntranslate([0, 0, -%g]) intersection() { pieza(0, lims, n); losa(%g, 1000); }\n'
+                          % (os.path.join(d, 'punteiro.scad'), z, z))
+    subprocess.run(['openscad', '-o', os.path.join(w, 'boca.stl'), '-D', 'pie=0', '-D', 'parte_1=0', '-D', 'parte_2=0',
+                    '-D', 'con_anilla=0', '-D', 'anilla=0', '-D', 'medio=0', scad], check=True, capture_output=True)
+    return os.path.join(w, 'boca.stl')
+
+
 def modificador(x, tipo, r0, r1, z0, z1, lados=64):
     """Añade a cada objeto del 3MF extraído en x un volumen anular (r0–r1, z impreso z0–z1) de subtipo tipo
     (support_enforcer, support_blocker…)."""
@@ -406,6 +421,8 @@ def modificador(x, tipo, r0, r1, z0, z1, lados=64):
     nid = 1000
     for oid, path, mid, tr in re.findall(r'<object id="(\d+)"[^>]*>\s*<components>\s*<component p:path="([^"]+)" '
                                         r'objectid="(\d+)"[^>]*transform="([^"]+)"', s):
+        if 'boca' in path:                           # la boca de la prueba de la unión va sin soporte
+            continue
         nid += 1
         f = os.path.join(x, path.lstrip('/')); o = open(f).read()
         vmin = min(float(v) for v in re.findall(r'<vertex [^>]*z="([^"]+)"', o))   # z local de la base
