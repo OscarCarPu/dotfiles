@@ -444,12 +444,6 @@ echo 'test' | pandoc -o /tmp/t.pdf   # exits 0 and writes a PDF, or names the mi
 - `mpv` — minimal keyboard-driven media player
 - `torrent-tui` (AUR) — terminal BitTorrent client; `configs/torrent-tui/settings.json`
   (seeded) points downloads at `~/downloads`
-- `packettracer` (AUR) — Cisco Packet Tracer 9 network simulator. The PKGBUILD
-  can't download the installer (Cisco login wall): fetch the Linux `.deb` from
-  netacad.com (Resources → Packet Tracer) and drop it in the yay build dir
-  (`~/.cache/yay/packettracer/`) before building, or the build fails. It ships
-  only an AppImage (no PATH binary or `.desktop`), so `scripts/packettracer` and
-  `configs/applications/packettracer.desktop` provide the launcher
 - `graphs` — native GTK4/libadwaita math plotter (Arch `[extra]`): functions
   and data, curve fitting, derivatives and integrals
 - `zeal` — offline documentation browser (Dash-compatible docsets; Go, Rust, Python, etc.)

@@ -41,7 +41,6 @@ declare -A DOTFILES=(
     ["configs/applications/nvim-kitty.desktop"]="$HOME/.local/share/applications/nvim-kitty.desktop"
     ["configs/applications/ardour9.desktop"]="$HOME/.local/share/applications/ardour9.desktop"
     ["configs/applications/orca-slicer.desktop"]="$HOME/.local/share/applications/orca-slicer.desktop"
-    ["configs/applications/packettracer.desktop"]="$HOME/.local/share/applications/packettracer.desktop"
     ["configs/applications/gmail-compose.desktop"]="$HOME/.local/share/applications/gmail-compose.desktop"
     ["claude/skills"]="$HOME/.claude/skills"
     # Folder-scoped skills: each dir is the whole .claude/skills of its folder
