@@ -7,5 +7,4 @@ x-scheme-handler/https=librewolf.desktop
 x-scheme-handler/about=librewolf.desktop
 x-scheme-handler/mailto=gmail-compose.desktop
 x-scheme-handler/unknown=librewolf.desktop
-x-scheme-handler/smowlcm=smowlcm.desktop
 x-scheme-handler/discord-455712169795780630=discord-455712169795780630.desktop
