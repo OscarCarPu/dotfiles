@@ -193,8 +193,8 @@ Two things the profile assumes, both from that sample:
 
 Live coding from nvim (`nvim/lua/plugins/tidal.lua`, `*.tidal` files). The
 Tidal library and the SuperDirt quark are not pacman packages; `install-packages.sh`
-installs them (`cabal install --lib tidal`, then the SuperDirt quark through
-`sclang`). nvim opens a GHCi terminal with Tidal plus a `pw-jack sclang` one
+installs them (Tidal through `scripts/tidal-rebuild`, then the SuperDirt quark
+through `sclang`). nvim opens a GHCi terminal with Tidal plus a `pw-jack sclang` one
 running SuperDirt (`nvim/tidal-boot.scd`: boots the server with a larger RT
 memory and starts SuperDirt; the plugin's own `boot.sc` doesn't boot the
 server), on first send.
@@ -204,6 +204,10 @@ script builds Tidal and its dependencies shared-only (`shared: True`,
 `library-vanilla: False` in a temporary cabal config; `ghc-static` is not
 needed). `random` and `primitive` are forced to build from source because stale
 registrations of them in GHC's global package db break linking.
+
+A pacman upgrade of GHC or the Haskell libraries can break that build: GHCi
+exits saying tidal is "unusable due to missing dependencies", and nvim reports
+"Can't send data to closed stream". Run `tidal-rebuild`, then restart nvim.
 
 All mappings are buffer-local to `tidal` files:
 

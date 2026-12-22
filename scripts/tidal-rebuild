@@ -1,0 +1,35 @@
+#!/bin/bash
+# (Re)build the TidalCycles Haskell library with cabal.
+#
+# Run it after a pacman upgrade of GHC or the Haskell libraries if GHCi says
+# tidal is "unusable due to missing dependencies": the build is shared-only and
+# links against the system packages, so their upgrades break it.
+set -euo pipefail
+
+env_file="$HOME/.ghc/$(uname -m)-linux-$(ghc --numeric-version)/environments/default"
+cabal_cfg=$(mktemp)
+
+cleanup() {
+    status=$?
+    rm -f "$cabal_cfg"
+    # A failed build puts the previous environment back.
+    if [ "$status" -ne 0 ] && [ -f "$env_file.bak" ]; then
+        mv "$env_file.bak" "$env_file"
+    fi
+}
+trap cleanup EXIT
+
+cabal update
+cp "$HOME/.config/cabal/config" "$cabal_cfg" 2>/dev/null || true
+printf 'shared: True\nlibrary-vanilla: False\n' >>"$cabal_cfg"
+
+# The old environment still points at the broken build.
+if [ -f "$env_file" ]; then
+    mv "$env_file" "$env_file.bak"
+fi
+
+cabal --config-file="$cabal_cfg" install --lib tidal --overwrite-policy=always \
+    --constraint='random source' --constraint='primitive source'
+
+ghc -e 'import Sound.Tidal.Context' -e 'return ()'
+echo "Tidal loads correctly."
