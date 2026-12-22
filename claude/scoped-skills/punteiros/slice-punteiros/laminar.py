@@ -21,6 +21,8 @@ Uso (desde cualquier sitio):
     --perfiles D perfiles ya resueltos de D (machine/, process/, filament/ con los nombres de siempre) en vez de
                  los de dotfiles (pruebas con perfiles antiguos)
     --sin-rango-pie  el pie a la altura de capa de todo (sin las capas dobles del disco y las pestañas)
+    --objeto I K=V   ajuste de proceso sólo para el objeto I (1, 2… en el orden de la placa; se puede repetir);
+                 con enable_support=0 ese objeto va también sin el reforzador del resalte (pruebas)
     --rangos     con los rangos de los arcos, techos y reborde (descartados; por defecto sólo el del pie)
     --version V  set de la versión V: STL congelados de stls/vV/ y, si están, sus perfiles congelados
                  (stls/vV/perfiles/resueltos/); salida gcode/vV/<mat>/vV_<mat>_<pieza>_xN.*, sin `make`; si ya
@@ -269,6 +271,12 @@ def main():
         if hasta is None:
             sys.exit('--con-boca sólo con arriba --hasta')
         nombre_pieza = 'prueba_union'
+    por_obj = {}
+    for i_, x_ in enumerate(a):
+        if x_ == '--objeto':
+            k_, v_ = a[i_ + 2].split('=', 1)
+            por_obj.setdefault(int(a[i_ + 1]), {})[k_] = v_
+    sin_sop = {i for i, kv in por_obj.items() if kv.get('enable_support') == '0'}
     sop_max = z_escalon + 1
     n = 1 if con_boca is not None else int(a[a.index('--n') + 1]) if '--n' in a else (1 if seg else 2)
     centros = rejilla(n + (con_boca is not None), diam + HUECO, d_cama / 2 + BRIM)
@@ -380,7 +388,14 @@ def main():
     if xml:
         open(os.path.join(x, 'Metadata/layer_config_ranges.xml'), 'w').write(xml)
     if stl == 'punteiro_do_arriba_pie':
-        modificador(x, 'support_enforcer', **REFUERZO)
+        modificador(x, 'support_enforcer', saltar=sin_sop, **REFUERZO)
+    if por_obj:
+        cfg = os.path.join(x, 'Metadata/model_settings.config'); c = open(cfg).read()
+        ids = re.findall(r'<object id="(\d+)"', c)
+        for i, kv in por_obj.items():
+            c = re.sub(r'(<object id="%s"[^>]*>\n)' % ids[i - 1], lambda m_: m_.group(1) + ''.join(
+                '    <metadata key="%s" value="%s"/>\n' % (k, v) for k, v in kv.items()), c, count=1)
+        open(cfg, 'w').write(c)
     mod = os.path.join(x, '3D/3dmodel.model'); s = open(mod).read()
     for oid, (cx, cy) in zip(re.findall(r'<item objectid="(\d+)"', s), centros):
         zt = re.search(r'<item objectid="%s"[^>]*?transform="([^"]*)"' % oid, s).group(1).split()[-1]
@@ -413,7 +428,7 @@ def boca(w, d, z):
     return os.path.join(w, 'boca.stl')
 
 
-def modificador(x, tipo, r0, r1, z0, z1, lados=64):
+def modificador(x, tipo, r0, r1, z0, z1, lados=64, saltar=()):
     """Añade a cada objeto del 3MF extraído en x un volumen anular (r0–r1, z impreso z0–z1) de subtipo tipo
     (support_enforcer, support_blocker…)."""
     mod = os.path.join(x, '3D/3dmodel.model'); s = open(mod).read()
@@ -421,8 +436,8 @@ def modificador(x, tipo, r0, r1, z0, z1, lados=64):
     nid = 1000
     for oid, path, mid, tr in re.findall(r'<object id="(\d+)"[^>]*>\s*<components>\s*<component p:path="([^"]+)" '
                                         r'objectid="(\d+)"[^>]*transform="([^"]+)"', s):
-        if 'boca' in path:                           # la boca de la prueba de la unión va sin soporte
-            continue
+        if 'boca' in path or len(re.findall(r'<object id="\d+"[^>]*>\s*<components>', s[:s.index(path)])) in saltar:
+            continue                                 # la boca y los objetos con enable_support=0 van sin soporte
         nid += 1
         f = os.path.join(x, path.lstrip('/')); o = open(f).read()
         vmin = min(float(v) for v in re.findall(r'<vertex [^>]*z="([^"]+)"', o))   # z local de la base
