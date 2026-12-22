@@ -42,6 +42,7 @@
 	"support_top_z_distance": "0.1",
 	"support_base_pattern_spacing": "3",
 	"support_interface_spacing": "0.2",
+	"support_interface_pattern": "concentric",
 
 	"initial_layer_print_height": "0.24",
 	"initial_layer_line_width": "0.6",
