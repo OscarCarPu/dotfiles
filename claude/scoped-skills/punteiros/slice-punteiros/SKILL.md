@@ -41,7 +41,7 @@ placa, comprobaciones). Aplica eso y nada más.
 
 - **No edites perfiles** de `~/.dotfiles`: propón el cambio y espera.
 - **No propongas ni reintroduzcas opciones que no estén en `CAMBIOS_SLICER.md` o `APRENDIZAJES.md`** para
-  los agujeros o el laminado (velocidades de techo, otras alturas o holguras, teardrop, soporte en el
+  los agujeros o el laminado (velocidades de techo, otras alturas o holguras, gota a 45°, soporte en el
   agujero…). Si el usuario pide reabrir algo descartado, el registro está en `punteiros-docs/Descartados.md`;
   no lo leas por iniciativa propia.
 - Los resultados de las pruebas y los problemas nuevos van a `VERSIONES.md`, en la versión en curso.
