@@ -4,11 +4,15 @@ require "nvchad.mappings"
 
 local map = vim.keymap.set
 
+-- NvChad defaults that duplicate the <leader>s searches, <leader>e and the Alt terminals
+for _, lhs in ipairs { "<leader>ff", "<leader>fw", "<leader>fz", "<leader>fh", "<leader>ma", "<C-n>", "<leader>h", "<leader>v", "<leader>pt" } do
+  vim.keymap.del("n", lhs)
+end
+
 map("n", "<leader>e", "<cmd>NvimTreeToggle<cr>", { desc = "Toggle file explorer" })
 
 -- search
 map("n", "<leader>sg", "<cmd>Telescope live_grep<CR>", { desc = "Search by grep (cwd)" })
-map("n", "<leader>sG", "<cmd>Telescope live_grep cwd=false<CR>", { desc = "Search by grep (root)" })
 map("n", "<leader>sb", "<cmd>Telescope current_buffer_fuzzy_find<CR>", { desc = "Search buffer" })
 map("n", "<leader>sf", "<cmd>Telescope find_files<CR>", { desc = "Search files" })
 map("n", "<leader>sh", "<cmd>Telescope help_tags<CR>", { desc = "Search help" })

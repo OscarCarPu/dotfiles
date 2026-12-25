@@ -13,7 +13,6 @@ Based on [NvChad v2.5](https://github.com/NvChad/NvChad) with the **oxocarbon** 
 | Key | Action |
 |-----|--------|
 | `Space + sg` | Grep (cwd) |
-| `Space + sG` | Grep (root) |
 | `Space + sb` | Fuzzy find in current buffer |
 | `Space + sf` | Find files |
 | `Space + sh` | Help tags |
@@ -55,6 +54,7 @@ Based on [NvChad v2.5](https://github.com/NvChad/NvChad) with the **oxocarbon** 
 - **LSP**: rust-analyzer with clippy on save and auto-import organization
 - **Formatter**: rustfmt (format on save via conform.nvim)
 - **Indentation**: Uses treesitter-based indentation (`after/indent/rust.lua`) instead of the built-in cindent. The default `indent/rust.vim` falls back to `cindent`, which is a C indenter and misindents code after Rust structs (no trailing `;` like C requires), causing wrong indentation in subsequent `impl` blocks.
+- **Run**: `F5` saves, builds the current file with `rustc -g` (debug) and runs it in a bottom split (single files, not Cargo projects)
 - Config: `configs/rust.lua`
 
 ## Kotlin
