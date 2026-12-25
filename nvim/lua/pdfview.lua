@@ -25,7 +25,9 @@ local bit = require "bit"
 ---@field page number page in the middle of the window
 ---@field n number
 ---@field mtime? string
----@field sizes table<number, number[]> page sizes in pt
+---@field sizes table<number, number[]> page sizes in pt, as shown (cropped and rotated)
+---@field boxes table<number, number[]> crop box of every page in PDF coordinates {x0, y0, x1, y1}
+---@field rots table<number, number> clockwise rotation of every page in degrees
 ---@field maxw number widest page (pt)
 ---@field zoom number 1 = widest page as wide as the window
 ---@field lay? table[] per page {row, rows, cols, pad} in terminal cells, row 0-based
@@ -94,12 +96,18 @@ local function size_of(v, page)
 end
 
 local function read_info(v)
-  local r = vim.system({ "pdfinfo", "-f", "1", "-l", "100000", v.pdf }):wait()
+  local r = vim.system({ "pdfinfo", "-box", "-f", "1", "-l", "100000", v.pdf }):wait()
   local out = r.stdout or ""
   v.n = tonumber(out:match "Pages:%s+(%d+)") or 1
-  v.sizes = {}
+  v.sizes, v.boxes, v.rots = {}, {}, {}
+  for page, rot in out:gmatch "Page%s+(%d+)%s+rot:%s+(%d+)" do v.rots[tonumber(page)] = tonumber(rot) % 360 end
   for page, w, h in out:gmatch "Page%s+(%d+)%s+size:%s+([%d.]+) x ([%d.]+)" do
-    v.sizes[tonumber(page)] = { tonumber(w), tonumber(h) }
+    local i = tonumber(page)
+    if (v.rots[i] or 0) % 180 ~= 0 then w, h = h, w end -- pdfinfo gives the size before rotating
+    v.sizes[i] = { tonumber(w), tonumber(h) }
+  end
+  for page, x0, y0, x1, y1 in out:gmatch "Page%s+(%d+)%s+CropBox:%s+([-%d.]+)%s+([-%d.]+)%s+([-%d.]+)%s+([-%d.]+)" do
+    v.boxes[tonumber(page)] = { tonumber(x0), tonumber(y0), tonumber(x1), tonumber(y1) }
   end
   v.maxw = 1
   for i = 1, v.n do v.maxw = math.max(v.maxw, size_of(v, i)[1]) end
@@ -414,7 +422,7 @@ local function start_job(v, buf, page, level)
   local base = prefix .. ".ppm"
   local dpi = v.scale * 72 * (level == 1 and LOW or SUPER)
   vim.fn.mkdir(dir, "p")
-  local cmd = { "pdftoppm", "-singlefile", "-r", string.format("%.2f", dpi), "-f", page, "-l", page, v.pdf, prefix }
+  local cmd = { "pdftoppm", "-cropbox", "-singlefile", "-r", string.format("%.2f", dpi), "-f", page, "-l", page, v.pdf, prefix }
   vim.system(vim.tbl_map(tostring, cmd), {}, vim.schedule_wrap(function(r)
     -- a layout change already zeroed the counters: only a job of the current layout gives its slot back
     local alive = views[buf] == v and v.gen == gen and vim.api.nvim_buf_is_valid(buf)
@@ -867,7 +875,7 @@ local function load(v, name, cmd, parse, cb)
 end
 
 local function load_words(v, cb)
-  load(v, "words", { "pdftotext", "-bbox", v.pdf, "-" }, function(out)
+  load(v, "words", { "pdftotext", "-cropbox", "-bbox", v.pdf, "-" }, function(out)
     local words, page = {}, 0
     for line in out:gmatch "[^\n]+" do
       if line:find("<page ", 1, true) then
@@ -882,6 +890,15 @@ local function load_words(v, cb)
     end
     return words
   end, cb)
+end
+
+--- PDF coordinates (origin bottom-left of the unrotated sheet) to pt from the top-left of the page as shown.
+local function to_view(v, page, x, y)
+  local b, rot = v.boxes[page] or { 0, 0, 595, 842 }, v.rots[page] or 0
+  if rot == 90 then return y - b[2], x - b[1] end
+  if rot == 180 then return b[3] - x, y - b[2] end
+  if rot == 270 then return b[4] - y, b[3] - x end
+  return x - b[1], b[4] - y
 end
 
 --- Links of every page and the outline, from one qpdf run: v.nav = {links, outline}.
@@ -929,9 +946,16 @@ function load_nav(v, cb)
       if type(x) ~= "table" then return end
       local page = page_of[x[1]]
       if not page then return end
-      local size = v.sizes[page] or { 595, 842 }
-      local y = x[2] == "/XYZ" and x[4] or x[2] == "/FitH" and x[3] or nil
-      return page, type(y) == "number" and size[2] - y or nil
+      local px, py
+      if x[2] == "/XYZ" then px, py = x[3], x[4]
+      elseif x[2] == "/FitH" then py = x[3]
+      elseif x[2] == "/FitV" then px = x[3]
+      end
+      -- on a page turned sideways the height on screen comes from the PDF's x
+      local turned = (v.rots[page] or 0) % 180 ~= 0
+      if type(turned and px or not turned and py) ~= "number" then return page end
+      local _, top = to_view(v, page, type(px) == "number" and px or 0, type(py) == "number" and py or 0)
+      return page, top
     end
     local function text(x)
       return type(x) == "string" and x:sub(3) or nil
@@ -940,14 +964,13 @@ function load_nav(v, cb)
     local links = {}
     for i, p in ipairs(d.pages) do
       links[i] = {}
-      local size = v.sizes[i] or { 595, 842 }
       for _, ref in ipairs(res((res(p.object) or {})["/Annots"]) or {}) do
         local a = res(ref)
         if type(a) == "table" and a["/Subtype"] == "/Link" and a["/Rect"] then
           local r = a["/Rect"]
-          local link = {
-            math.min(r[1], r[3]), size[2] - math.max(r[2], r[4]), math.max(r[1], r[3]), size[2] - math.min(r[2], r[4]),
-          }
+          local ax, ay = to_view(v, i, r[1], r[2])
+          local bx, by = to_view(v, i, r[3], r[4])
+          local link = { math.min(ax, bx), math.min(ay, by), math.max(ax, bx), math.max(ay, by) }
           local act = res(a["/A"])
           if a["/Dest"] then
             link.page, link.y = dest(a["/Dest"])
@@ -1208,7 +1231,7 @@ function M.attach(buf, pdf)
   teardown(buf) -- :bdelete only unloads, so the next :e re-attaches the same buffer
   pdf = vim.fn.fnamemodify(pdf, ":p")
   local v = {
-    pdf = pdf, page = 1, n = 1, sizes = {}, maxw = 1, zoom = 1, cols_max = 1, scale = 1, total_rows = 1, W = 0,
+    pdf = pdf, page = 1, n = 1, sizes = {}, boxes = {}, rots = {}, maxw = 1, zoom = 1, cols_max = 1, scale = 1, total_rows = 1, W = 0,
     left = 0, cw = 10, ch = 20, pages = {}, gen = 0, jobs = 0, seq = 0, epoch = 0, waiting = {}, hits = {}, cur = 0,
     by_page = {}, hlver = 0, back = {}, opened = {},
   }
