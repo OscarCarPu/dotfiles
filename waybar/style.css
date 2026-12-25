@@ -120,7 +120,8 @@ window#waybar.empty #window {
 #custom-notification,
 #custom-power-profile,
 #custom-touchpad,
-#custom-shutdown-timer {
+#custom-shutdown-timer,
+#custom-kbd-light {
     padding: 0 10px;
     border: 3px solid transparent;
     border-left-width: 2px;
@@ -162,6 +163,21 @@ window#waybar.fullscreen-clock #clock {
 #pulseaudio        { color: @teal; }
 #custom-usb        { color: @green; }
 
+/* group/light: two modules drawn as one pill with a divider. Scoped to #light
+   so the lone brightness pill in the fullscreen peek overlay keeps its shape. */
+#light #custom-brightness {
+    border-right-width: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+#light #custom-kbd-light {
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    box-shadow: inset 1px 0 @surface1;
+}
+
 #network.disconnected {
     background-color: @danger;
     color: @crust;
@@ -187,6 +203,14 @@ window#waybar.fullscreen-clock #clock {
 }
 
 #custom-touchpad.disabled {
+    color: @overlay0;
+}
+
+#custom-kbd-light.enabled {
+    color: @yellow;
+}
+
+#custom-kbd-light.disabled {
     color: @overlay0;
 }
 

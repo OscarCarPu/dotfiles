@@ -241,6 +241,8 @@ Driverless IPP queue for the network Epson ET-3850 — see
 - `swaybg` — wallpaper backend
 - `awww` — wallpaper rotator (runit `set-wallpaper` service uses it)
 - `brightnessctl` — backlight control, called from waybar/keybinds
+- `tuxedo-drivers-nocompatcheck-dkms` (AUR) — keyboard backlight on the VANT (Clevo) laptop,
+  toggled from waybar; needs `linux-headers`
 - `grim`, `slurp`, `wl-clipboard` — screenshot pipeline
 - `cliphist` — clipboard history (paired with `wofi` via `SUPER + SHIFT + V`)
 - `papirus-icon-theme` — vector icons used by GTK apps and wofi (set in `configs/gtk-3.0/settings.ini`)

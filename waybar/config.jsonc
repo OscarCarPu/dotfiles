@@ -19,7 +19,7 @@
         "memory",
         "network",
         "custom/usb",
-        "custom/brightness",
+        "group/light",
         "pulseaudio#speaker",
         "pulseaudio#mic",
         "custom/power-profile",
@@ -98,6 +98,11 @@
         "on-click-right": "thunar /run/media/$USER",
         "tooltip": true
     },
+    // Screen and keyboard backlight share one pill, each with its own controls.
+    "group/light": {
+        "orientation": "inherit",
+        "modules": ["custom/brightness", "custom/kbd-light"]
+    },
     "custom/brightness": {
         "format": "󰖨 {}%",
         "exec": "~/.dotfiles/hypr/scripts/brightness.sh get",
@@ -148,6 +153,17 @@
         "interval": "once",
         "signal": 10,
         "on-click": "~/.dotfiles/hypr/scripts/touchpad.sh toggle",
+        "tooltip": true
+    },
+    // interval catches changes made with the keyboard's own Fn keys.
+    "custom/kbd-light": {
+        "exec": "~/.dotfiles/hypr/scripts/kbd_light.sh get",
+        "return-type": "json",
+        "interval": 5,
+        "signal": 12,
+        "on-click": "~/.dotfiles/hypr/scripts/kbd_light.sh toggle",
+        "on-scroll-up": "~/.dotfiles/hypr/scripts/kbd_light.sh up",
+        "on-scroll-down": "~/.dotfiles/hypr/scripts/kbd_light.sh down",
         "tooltip": true
     },
     "custom/shutdown-timer": {
