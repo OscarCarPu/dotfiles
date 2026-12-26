@@ -3,19 +3,13 @@ set -euo pipefail
 
 # Toggle the CPU scaling governor between `performance` and `powersave`
 # (the only two governors exposed on this Intel laptop) and emit JSON for
-# the waybar `custom/power-profile` module.
+# quick_menu.sh.
 #
 # Writes to /sys/.../scaling_governor go through `sudo tee`; the NOPASSWD
 # rule lives in configs/sudoers.d/10-cpu-governor.
 
 GOV_GLOB=(/sys/devices/system/cpu/cpufreq/policy*/scaling_governor)
 GOV_FILE="${GOV_GLOB[0]}"
-
-# Refresh the waybar module on change. Matches "signal": 9 in
-# waybar/config.jsonc -> SIGRTMIN+9.
-notify_waybar() {
-    pkill -RTMIN+9 waybar 2>/dev/null || true
-}
 
 emit_json() {
     local gov="$1"
@@ -31,7 +25,6 @@ set_governor() {
     for f in "${GOV_GLOB[@]}"; do
         echo "$new" | sudo -n tee "$f" >/dev/null
     done
-    notify_waybar
 }
 
 case "${1:-get}" in

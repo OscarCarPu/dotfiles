@@ -11,6 +11,9 @@
 APPS=(librewolf)
 [ "$#" -gt 0 ] && APPS=("$@")
 
+# Remember the keyboard backlight (Fn-key changes included) for next boot.
+"$(dirname "$(readlink -f "$0")")/kbd_light.sh" save 2>/dev/null
+
 for app in "${APPS[@]}"; do
     pkill -TERM -x "$app" 2>/dev/null
 done

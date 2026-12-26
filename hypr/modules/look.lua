@@ -1,5 +1,5 @@
--- Look and feel. Colours come from theme/colors.css via palette.lua; the
--- radius scale is documented there too.
+-- Look and feel. Colours are in colors.lua; the radius scale is documented in
+-- theme/colors.css.
 
 local p = require("palette")
 
@@ -18,11 +18,6 @@ hl.config({
         gaps_out = { top = 10, right = 5, bottom = 10, left = 5 },
 
         border_size = 2,
-
-        col = {
-            active_border   = { colors = { p.rgb("accent"), p.rgb("accent-alt") }, angle = 45 },
-            inactive_border = p.rgba("surface1", 0.67),
-        },
 
         layout = "dwindle",
     },
@@ -43,7 +38,6 @@ hl.config({
             enabled      = true,
             range        = 12,
             render_power = 3,
-            color        = p.rgba("crust", 0.6),
         },
     },
 
@@ -59,6 +53,8 @@ hl.config({
         enabled = true,
     },
 })
+
+require("modules.colors")
 
 hl.curve("easeOutExpo", { type = "bezier", points = { { 0.16, 1 }, { 0.3, 1 } } })
 

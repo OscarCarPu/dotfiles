@@ -24,8 +24,8 @@ declare -A DOTFILES=(
     ["configs/pg_format"]="$HOME/.pg_format"
     ["configs/air.toml"]="$HOME/.air.toml"
     ["configs/gtk-3.0/bookmarks"]="$HOME/.config/gtk-3.0/bookmarks"
-    ["configs/gtk-3.0/settings.ini"]="$HOME/.config/gtk-3.0/settings.ini"
-    ["configs/gtk-4.0/settings.ini"]="$HOME/.config/gtk-4.0/settings.ini"
+    ["theme/gtk-3.0.ini"]="$HOME/.config/gtk-3.0/settings.ini"
+    ["theme/gtk-4.0.ini"]="$HOME/.config/gtk-4.0/settings.ini"
     # Shared palette; app configs import it through this path (wofi, kitty, swaync)
     ["theme"]="$HOME/.config/theme"
     ["configs/OrcaSlicer/user/default/filament"]="$HOME/.config/OrcaSlicer/user/default/filament"
@@ -57,7 +57,7 @@ declare -A DOTFILES=(
     ["configs/pandoc/typst-boxes.lua"]="$HOME/.local/share/pandoc/filters/typst-boxes.lua"
     ["configs/fontconfig/fonts.conf"]="$HOME/.config/fontconfig/fonts.conf"
     ["configs/radian"]="$HOME/.config/radian"
-    ["configs/starship.toml"]="$HOME/.config/starship.toml"
+    ["theme/starship.toml"]="$HOME/.config/starship.toml"
 )
 
 # Files COPIED rather than symlinked, because the app rewrites them with
@@ -577,6 +577,8 @@ else
 fi
 
 echo "Symlinking user dotfiles..."
+# Some sources below are the active-theme links, which are not tracked.
+"$DOTFILES_DIR/hypr/scripts/theme.sh" init
 for src in "${!DOTFILES[@]}"; do
     link_file "$DOTFILES_DIR/$src" "${DOTFILES[$src]}"
 done
@@ -600,8 +602,7 @@ done
 # libadwaita ignores settings.ini for dark mode and GTK4 reads the cursor from
 # here too: both come from the gsettings the portal serves.
 echo "Applying GNOME interface settings..."
-gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
+"$DOTFILES_DIR/hypr/scripts/theme.sh" apply
 gsettings set org.gnome.desktop.interface cursor-theme catppuccin-mocha-peach-cursors
 gsettings set org.gnome.desktop.interface cursor-size 24
 

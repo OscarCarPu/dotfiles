@@ -8,6 +8,7 @@ local DOTS = os.getenv("HOME") .. "/.dotfiles/hypr/scripts"
 -- services under ~/.local/share/runit/sv/ — see docs/system.md.
 hl.on("hyprland.start", function()
     hl.exec_cmd(DOTS .. "/brightness.sh set 100")
+    hl.exec_cmd(DOTS .. "/kbd_light.sh restore")
     hl.exec_cmd(DOTS .. "/monitor_watcher.sh")
     hl.exec_cmd(DOTS .. "/audio_watcher.sh")
     hl.exec_cmd("swaync")

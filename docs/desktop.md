@@ -161,10 +161,16 @@ Gotchas found during the port:
 
 ## Theme & visuals
 
-[Catppuccin Mocha](https://catppuccin.com/palette), accent `peach`, defined
-**once** in [`theme/colors.css`](../theme/colors.css) — palette plus the
-semantic roles (`accent`, `accent-alt`, `danger`, `warning`, `success`).
-Retheming means editing that file (and its two mirrors below), not the apps.
+Dark is [Catppuccin Mocha](https://catppuccin.com/palette), light is
+[Gruvbox Light](https://github.com/morhetz/gruvbox); accent `peach` in both. Each flavor is a folder (`theme/mocha/`, `theme/gruvbox/`) with
+the same file names; `colors.css` holds the palette plus the semantic roles
+(`accent`, `accent-alt`, `danger`, `warning`, `success`).
+
+`hypr/scripts/theme.sh` (`toggle`, `set dark|light`) is the switch, also in the
+quick settings menu. It repoints untracked links `theme/<file>` at the chosen
+flavor, sets the gsettings the portal serves, and reloads Hyprland colours,
+waybar, kitty, swaync and every running nvim. The choice is kept in
+`~/.local/state/theme-mode`. Retheming means editing both flavor folders.
 
 | Consumer | How it gets the palette |
 |---|---|
@@ -172,9 +178,11 @@ Retheming means editing that file (and its two mirrors below), not the apps.
 | waybar, swaync | `@import url("../theme/colors.css")` + `theme/font.css` |
 | wofi | same, but **absolute** `file:///home/ocp/.config/theme/…` URLs: wofi loads CSS as a string, so relative imports resolve against the caller's cwd |
 | kitty | `include ../theme/kitty.conf` (mirror of the palette in kitty's format) |
-| bash prompt | starship, `configs/starship.toml` (mirror under `[palettes.catppuccin_mocha]`) |
+| bash prompt | starship, `configs/starship.toml` (one `[palettes.*]` per flavor; `theme.sh` generates `theme/starship.toml`) |
 | Qt6 apps | qt6ct (`QT_QPA_PLATFORMTHEME=qt6ct`) → `theme/qt6ct-colors.conf` (mirror) |
-| nvim | NvChad `catppuccin` theme in `nvim/lua/chadrc.lua` |
+| GTK | `theme/<flavor>/gtk-{3,4}.0.ini` and gsettings |
+| hyprlock | `theme/<flavor>/hyprlock.conf` |
+| nvim | NvChad `catppuccin` / `gruvbox_light`, picked by `nvim/lua/theme.lua` |
 
 `install.sh` links `theme/` to `~/.config/theme`, which is the path the app
 configs import from. `qt6ct.conf` is seeded, not linked (qt6ct rewrites it).
@@ -185,20 +193,23 @@ Shared conventions:
   bar, wofi, swaync), 6px for inner elements (bar pills, entries, buttons).
   GTK3 CSS has no variables, so it is applied by hand; `palette.lua` exposes
   it as `p.radius`.
+- **Quick settings** — right click on the bar's cog opens
+  `hypr/scripts/quick_menu.sh` (wofi): keyboard light, performance, touchpad,
+  dark/light.
 - **Waybar colour rule** — modules are neutral `surface0` pills with coloured
   text. A coloured *background* means "look at this" (DND, muted, battery
-  low, disconnected, performance governor) and nothing else uses one.
+  low, disconnected) and nothing else uses one.
 - **Blur** — one `hl.layer_rule` in `look.lua` frosts waybar, wofi and both
   swaync surfaces; `ignore_alpha = 0.5` keeps transparent margins unblurred.
   kitty runs at `background_opacity 0.92` so windows show it too.
 - **Cursor** — `catppuccin-mocha-peach-cursors`, size 24: `hl.env` in
-  `look.lua`, both GTK `settings.ini` files, and the gsettings `install.sh`
-  applies (libadwaita reads dark mode and cursor only from there).
+  `look.lua`, the GTK ini files, and the gsettings `install.sh` applies
+  (libadwaita reads dark mode and cursor only from there). Same in both flavors.
 - **Power menu** — `wofi/power.css` imports the launcher style and swaps the
   border to `danger`.
 
 GTK apps (and wofi's icon column) follow `Papirus-Dark` via
-[`configs/gtk-3.0/settings.ini`](../configs/gtk-3.0/settings.ini). Without
+[`theme/mocha/gtk-3.0.ini`](../theme/mocha/gtk-3.0.ini) (`Papirus-Light` in light mode). Without
 that file GTK falls back to Adwaita's small bitmap icons and they look
 pixelated inside wofi.
 

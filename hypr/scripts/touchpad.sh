@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Toggle touchpad enable/disable via Hyprland device keyword and emit JSON for
-# the waybar custom/touchpad module.
+# quick_menu.sh.
 # State persisted in /tmp/touchpad_enabled (1=on, 0=off); resets to 1 on boot.
 
 DEVICES=(
@@ -10,10 +10,6 @@ DEVICES=(
     "etps/2-elantech-touchpad"
 )
 STATE_FILE="/tmp/touchpad_enabled"
-
-notify_waybar() {
-    pkill -RTMIN+10 waybar 2>/dev/null || true
-}
 
 emit_json() {
     if [ "$1" = "1" ]; then
@@ -38,6 +34,6 @@ current_state() {
 
 case "${1:-get}" in
     get)    emit_json "$(current_state)" ;;
-    toggle) cur="$(current_state)"; [ "$cur" = "1" ] && set_touchpad 0 || set_touchpad 1; notify_waybar ;;
+    toggle) cur="$(current_state)"; [ "$cur" = "1" ] && set_touchpad 0 || set_touchpad 1 ;;
     *)      echo "Usage: $0 [get|toggle]" >&2; exit 1 ;;
 esac

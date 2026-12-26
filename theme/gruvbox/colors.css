@@ -1,0 +1,44 @@
+/* Gruvbox Light — the single source of the desktop palette.
+ *
+ * GTK CSS consumers (waybar, wofi, swaync) @import this file; Hyprland reads
+ * it through theme/palette.lua. kitty and qt6ct take colours in their own
+ * formats (theme/kitty.conf, theme/qt6ct-colors.conf) and mirror these values.
+ *
+ * Radius scale (GTK3 CSS has no variables, so it is applied by hand):
+ *   10px  windows and popups — Hyprland rounding, bar, wofi, swaync
+ *    6px  inner elements — bar pills, entries, buttons, tooltips
+ */
+
+@define-color rosewater #3c3836;
+@define-color flamingo  #9d0006;
+@define-color pink      #8f3f71;
+@define-color mauve     #8f3f71;
+@define-color red       #9d0006;
+@define-color maroon    #cc241d;
+@define-color peach     #af3a03;
+@define-color yellow    #8a5a0a;
+@define-color green     #5f6a0e;
+@define-color teal      #366a4a;
+@define-color sky       #427b58;
+@define-color sapphire  #076678;
+@define-color blue      #076678;
+@define-color lavender  #45588a;
+@define-color text      #282828;
+@define-color subtext1  #3c3836;
+@define-color subtext0  #3c3836;
+@define-color overlay2  #45403d;
+@define-color overlay1  #504945;
+@define-color overlay0  #665c54;
+@define-color surface2  #bdae93;
+@define-color surface1  #d5c4a1;
+@define-color surface0  #ebdbb2;
+@define-color base      #fbf1c7;
+@define-color mantle    #f2e5bc;
+@define-color crust     #f9f5d7;
+
+/* Semantic roles — retheme by repointing these, not the consumers. */
+@define-color accent     @peach;
+@define-color accent-alt @blue;
+@define-color danger     @red;
+@define-color warning    @yellow;
+@define-color success    @green;

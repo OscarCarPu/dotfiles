@@ -1,11 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
-# Toggle or step the keyboard backlight and emit JSON for the waybar custom/kbd-light
-# module. Prints nothing (module hidden) on machines without one.
-# The last lit level is kept in /tmp so turning it back on restores it.
+# Keyboard backlight for quick_menu.sh. Prints nothing on machines without one.
+#
+# tuxedo_keyboard does not read the real level at boot: sysfs says 0 while the
+# keys may be lit. `restore` (Hyprland autostart) writes the remembered level,
+# so hardware and sysfs agree again. `save` runs on the way down to catch
+# changes made with the Fn keys.
 
-STATE_FILE="/tmp/kbd_light_level"
+STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/kbd_light_level"
 
 shopt -s nullglob
 leds=(/sys/class/leds/*kbd_backlight)
@@ -13,39 +16,25 @@ leds=(/sys/class/leds/*kbd_backlight)
 led="${leds[0]##*/}"
 
 level() { brightnessctl -d "$led" get; }
+max() { brightnessctl -d "$led" max; }
+
+save() {
+    mkdir -p "$(dirname "$STATE_FILE")"
+    level > "$STATE_FILE"
+}
 
 emit_json() {
-    local cur pct
+    local cur max icon='󰌐' label=off
     cur="$(level)"
-    pct=$((cur * 100 / $(brightnessctl -d "$led" max)))
-    if [ "$cur" -gt 0 ]; then
-        printf '{"text":"󰌌 %s%%","class":"enabled","tooltip":"Keyboard light: on"}\n' "$pct"
-    else
-        printf '{"text":"󰌐 0%%","class":"disabled","tooltip":"Keyboard light: off"}\n'
-    fi
-}
-
-set_level() {
-    brightnessctl -q -d "$led" set "$1"
-    pkill -RTMIN+12 waybar 2>/dev/null || true
-}
-
-toggle() {
-    local cur target
-    cur="$(level)"
-    if [ "$cur" -gt 0 ]; then
-        echo "$cur" > "$STATE_FILE"
-        target=0
-    else
-        target="$(cat "$STATE_FILE" 2>/dev/null || brightnessctl -d "$led" max)"
-    fi
-    set_level "$target"
+    max="$(max)"
+    [ "$cur" -gt 0 ] && icon='󰌌' label="$((cur * 100 / max))%"
+    printf '{"icon":"%s","label":"%s","max":%s}\n' "$icon" "$label" "$max"
 }
 
 case "${1:-get}" in
-    get)    emit_json ;;
-    toggle) toggle ;;
-    up)     set_level +1 ;;
-    down)   set_level 1- ;;
-    *)      echo "Usage: $0 [get|toggle|up|down]" >&2; exit 1 ;;
+    get)     emit_json ;;
+    set)     brightnessctl -q -d "$led" set "${2:?level}"; save ;;
+    save)    save ;;
+    restore) brightnessctl -q -d "$led" set "$(cat "$STATE_FILE" 2>/dev/null || max)" ;;
+    *)       echo "Usage: $0 [get|set <level>|save|restore]" >&2; exit 1 ;;
 esac

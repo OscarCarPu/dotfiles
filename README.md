@@ -84,7 +84,7 @@ User (`bash install.sh`):
 - `git/.gitconfig` → `~/.gitconfig`
 - `configs/user-places.xbel` → `~/.local/share/user-places.xbel`
 - `configs/gtk-3.0/bookmarks` → `~/.config/gtk-3.0/bookmarks`
-- `configs/gtk-3.0/settings.ini` → `~/.config/gtk-3.0/settings.ini`
+- `theme/gtk-3.0.ini` (active flavor) → `~/.config/gtk-3.0/settings.ini`
 - `claude/skills` → `~/.claude/skills`
 - `claude/settings.json` → `~/.claude/settings.json`
 - `claude/statusline.sh` → `~/.claude/statusline.sh`

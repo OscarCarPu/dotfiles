@@ -30,6 +30,11 @@ require("lazy").setup({
 dofile(vim.g.base46_cache .. "defaults")
 dofile(vim.g.base46_cache .. "statusline")
 
+-- the cache may predate a dark/light switch made while nvim was closed
+if vim.o.background ~= require("theme").mode() then
+  require("theme").apply()
+end
+
 require "options"
 require "autocmds"
 
