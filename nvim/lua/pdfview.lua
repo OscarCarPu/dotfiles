@@ -53,7 +53,12 @@ local bit = require "bit"
 ---@field hlver number
 ---@field back table[] positions to return to after following a link
 ---@field timer? uv_timer_t
+---@field name string buffer name of the viewer it was split off (its own if it was not)
+---@field splits number[] buffers split off this viewer (shared with them)
+---@field split boolean goes away with its window
+---@field start? table where to open {page, fy, fx}
 local views = {} ---@type table<number, pdfview.View>
+local moves ---@type boolean? mousemoveevent before the first viewer turned it on (needed for link hover)
 -- per instance, in RAM (a sharp raster is tens of MB and only lives while its page is near the window)
 local dir = string.format("%s/pdfview/%d", vim.env.XDG_RUNTIME_DIR or vim.fn.stdpath "cache", vim.fn.getpid())
 vim.api.nvim_create_autocmd("VimLeavePre", { callback = function() vim.fn.delete(dir, "rf") end })
@@ -750,7 +755,7 @@ function relayout(buf, anchor)
   if not v or not win then return end
   local W = win_cols(win)
   local cw, ch = cell_size()
-  anchor = anchor or (v.lay and get_anchor(v, win)) or { page = 1, fy = 0, fx = 0.5 }
+  anchor = anchor or (v.lay and get_anchor(v, win)) or v.start or { page = 1, fy = 0, fx = 0.5 }
   local kept = {}
   for p, st in pairs(v.pages) do
     if st.id and p <= v.n then
@@ -1226,15 +1231,51 @@ local function teardown(buf)
   if v.timer and not v.timer:is_closing() then v.timer:stop(); v.timer:close() end
 end
 
---- Turn `buf` into a viewer of `pdf`.
-function M.attach(buf, pdf)
+local function wipe(buf)
+  if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
+end
+
+--- A viewer buffer is laid out for one window (its width, zoom and position), so a second window on it
+--- (:vsplit, <C-w>s, :b) gets a viewer of its own at the same spot, unlisted and gone with its window.
+local function split_off(buf, win)
+  local v = views[buf]
+  if not v or not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then return end
+  if #vim.fn.win_findbuf(buf) < 2 then return end
+  local i = 2
+  while vim.fn.bufexists(string.format("%s (%d)", v.name, i)) == 1 do i = i + 1 end
+  local new = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_name(new, string.format("%s (%d)", v.name, i))
+  table.insert(v.splits, new)
+  M.attach(new, v.pdf, { v = v, anchor = v.lay and get_anchor(v, win) or v.start })
+  vim.api.nvim_win_set_buf(win, new)
+end
+
+--- The listed viewer is closing: one of its splits takes its place in the buffer list.
+local function promote(buf, v)
+  if not v or v.split then return end
+  local heir
+  for _, b in ipairs(v.splits) do
+    if b ~= buf and views[b] then
+      if not views[b].split then return end
+      heir = heir or b
+    end
+  end
+  if not heir then return end
+  views[heir].split = false
+  vim.bo[heir].buflisted = true
+end
+
+--- Turn `buf` into a viewer of `pdf`; `from` = the viewer it is split off {v, anchor}.
+function M.attach(buf, pdf, from)
   teardown(buf) -- :bdelete only unloads, so the next :e re-attaches the same buffer
   pdf = vim.fn.fnamemodify(pdf, ":p")
   local v = {
     pdf = pdf, page = 1, n = 1, sizes = {}, boxes = {}, rots = {}, maxw = 1, zoom = 1, cols_max = 1, scale = 1, total_rows = 1, W = 0,
     left = 0, cw = 10, ch = 20, pages = {}, gen = 0, jobs = 0, seq = 0, epoch = 0, waiting = {}, hits = {}, cur = 0,
     by_page = {}, hlver = 0, back = {}, opened = {},
+    name = from and from.v.name or vim.api.nvim_buf_get_name(buf), splits = from and from.v.splits or {}, split = from ~= nil,
   }
+  if from then v.zoom, v.start = from.v.zoom, from.anchor end
   views[buf] = v
   Snacks.image.setup()
   vim.bo[buf].buftype = "nofile"
@@ -1266,7 +1307,10 @@ function M.attach(buf, pdf)
   map({ "f" }, function() M.pick_link(buf) end, "pick a link on the page")
   map({ "<C-o>", "<BS>" }, function() M.back(buf) end, "back from a link")
   map({ "t", "<F4>" }, function() M.toggle_side(buf) end, "toggle the outline")
-  map({ "q" }, function() vim.cmd.bdelete { bang = true } end, "close")
+  map({ "q" }, function()
+    promote(buf, v) -- before: with no other listed buffer :bdelete would leave an empty window behind
+    vim.cmd.bdelete { bang = true }
+  end, "close")
 
   local timer = vim.uv.new_timer()
   v.timer = timer
@@ -1277,14 +1321,13 @@ function M.attach(buf, pdf)
   end))
 
   local saved = {} ---@type table<number, table>
-  local moves ---@type boolean? mousemoveevent before the viewer turned it on (needed for link hover)
   local group = vim.api.nvim_create_augroup("pdfview" .. buf, { clear = true })
   vim.api.nvim_create_autocmd("BufWinEnter", {
     group = group,
     buffer = buf,
     callback = function()
       local win = vim.api.nvim_get_current_win()
-      moves = moves or vim.o.mousemoveevent
+      if moves == nil then moves = vim.o.mousemoveevent end
       vim.o.mousemoveevent = true
       saved[win] = {}
       for name, value in pairs(WINOPTS) do
@@ -1293,7 +1336,18 @@ function M.attach(buf, pdf)
         saved[win][name] = prev == value and vim.go[name] or prev
         setlocal(win, name, value)
       end
-      vim.schedule(function() M.refresh(buf) end)
+      vim.schedule(function()
+        split_off(buf, win)
+        M.refresh(buf)
+      end)
+    end,
+  })
+  vim.api.nvim_create_autocmd("WinNew", { -- :split fires no BufWinEnter; :new and the like have changed buffer by then
+    group = group,
+    buffer = buf,
+    callback = function()
+      local win = vim.api.nvim_get_current_win()
+      vim.schedule(function() split_off(buf, win) end)
     end,
   })
   vim.api.nvim_create_autocmd("BufWinLeave", {
@@ -1303,14 +1357,29 @@ function M.attach(buf, pdf)
       local win = vim.api.nvim_get_current_win()
       for name, value in pairs(saved[win] or {}) do setlocal(win, name, value) end
       saved[win] = nil
-      vim.schedule(function() side_close(v) end)
-      if moves ~= nil then vim.o.mousemoveevent = moves; moves = nil end
+      vim.schedule(function()
+        side_close(v)
+        if v.split and #vim.fn.win_findbuf(buf) == 0 then wipe(buf) end
+        for b in pairs(views) do
+          if #vim.fn.win_findbuf(b) > 0 then return end
+        end
+        if moves ~= nil then vim.o.mousemoveevent = moves; moves = nil end
+      end)
     end,
+  })
+  vim.api.nvim_create_autocmd("BufDelete", {
+    group = group,
+    buffer = buf,
+    callback = function() vim.schedule(function() promote(buf, v) end) end,
   })
   vim.api.nvim_create_autocmd({ "BufUnload", "BufWipeout" }, {
     group = group,
     buffer = buf,
-    callback = function() teardown(buf) end,
+    callback = function(ev)
+      teardown(buf)
+      -- wiped, not just unloaded (e.g. the preview ended and its PDF is gone): its splits go too
+      if ev.event == "BufWipeout" and not from then vim.schedule(function() vim.tbl_map(wipe, v.splits) end) end
+    end,
   })
   -- scrolling brings new pages into range; resizing changes the size every page is drawn at
   local tick = vim.uv.new_timer()

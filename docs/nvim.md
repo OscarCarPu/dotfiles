@@ -125,6 +125,10 @@ protocol's limit): about 2.4x in a 120-column window. The page in the middle of 
 zoom) is in the window bar. In the `<leader>mt` preview the view only jumps when the text you edit
 is on another page, and pages are replaced in place as they re-render.
 
+Splitting a PDF (`:vsplit`, `:split`, `<C-w>v`...) opens a second, independent viewer of it at the same page and
+zoom. It is not listed in the tabufline and goes away when its window closes or shows another buffer; if the
+original is closed first (`q`), the split takes its place.
+
 Search and links (also in the `<leader>mt` preview): `/` searches the text (case-insensitive,
 `pdftotext -bbox`), highlights every hit on the page, `n`/`N` next/previous hit, `<Esc>` clears;
 the window bar shows `/query 3/12`. Internal links (index, cross-references) and URLs are read
