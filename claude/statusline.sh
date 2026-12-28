@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code status line: model · effort · context bar · 5h / 7d usage left + time to reset
+# Claude Code status line: folder · model · effort · context % · 5h / 7d usage left + time to reset
 # Receives the status line JSON payload on stdin.
 set -uo pipefail
 
@@ -7,6 +7,7 @@ input=$(cat)
 
 # One jq pass, one value per line (model names contain spaces).
 {
+  read -r dir
   read -r model
   read -r effort
   read -r pct
@@ -15,6 +16,7 @@ input=$(cat)
   read -r d7_used
   read -r d7_reset
 } < <(jq -r '
+  (.workspace.current_dir // .cwd // "-"),
   (.model.display_name // "?"),
   (.effort.level // "-"),
   (.context_window.used_percentage // 0 | floor),
@@ -28,7 +30,7 @@ input=$(cat)
 
 esc=$'\033'
 reset="${esc}[0m"; dim="${esc}[2m"; bold="${esc}[1m"
-cyan="${esc}[36m"; magenta="${esc}[35m"
+blue="${esc}[34m"; cyan="${esc}[36m"; magenta="${esc}[35m"
 green="${esc}[32m"; yellow="${esc}[33m"; red="${esc}[31m"
 sep="  ${dim}·${reset}  "
 
@@ -62,18 +64,17 @@ limit_seg() {
 
 col=$(color_for "$pct")
 
-width=12
-filled=$(( (pct * width + 50) / 100 ))
-(( filled > width )) && filled=$width
-(( filled < 0 )) && filled=0
-empty=$(( width - filled ))
+# /home/me/foo → ~/foo
+case $dir in
+  "$HOME")   dir="~" ;;
+  "$HOME"/*) dir="~${dir#"$HOME"}" ;;
+esac
 
-bar=""; for ((i = 0; i < filled; i++)); do bar+="█"; done
-rest=""; for ((i = 0; i < empty;  i++)); do rest+="░"; done
-
-out="${cyan}${bold}${model}${reset}"
+out=""
+[[ $dir != "-" ]] && out+="${blue}${dir}${reset}${sep}"
+out+="${cyan}${bold}${model}${reset}"
 [[ $effort != "-" ]] && out+="${sep}${magenta}effort ${effort}${reset}"
-out+="${sep}${col}${bar}${reset}${dim}${rest}${reset} ${col}${pct}%${reset} ${dim}ctx${reset}"
+out+="${sep}${col}${pct}%${reset} ${dim}ctx${reset}"
 
 h5=$(limit_seg 5h "$h5_used" "$h5_reset")
 d7=$(limit_seg 7d "$d7_used" "$d7_reset")
