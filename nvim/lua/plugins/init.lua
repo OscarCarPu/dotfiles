@@ -25,6 +25,16 @@ return {
         behavior = cmp.ConfirmBehavior.Insert,
         select = true,
       }
+
+      -- nvim-cmp still calls this; Nvim 0.14 removes it (nvim-cmp#2111)
+      vim.lsp.util.stylize_markdown = function(buf, contents, o)
+        local util = vim.lsp.util
+        local width = util._make_floating_popup_size(util._normalize_markdown(contents, { width = 1 }), o)
+        local lines = util._normalize_markdown(contents, { width = width })
+        vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+        vim.treesitter.start(buf, "markdown")
+        return lines
+      end
     end,
   },
 
