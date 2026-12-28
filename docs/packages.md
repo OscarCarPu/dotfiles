@@ -245,7 +245,7 @@ Driverless IPP queue for the network Epson ET-3850 — see
   toggled from waybar; needs `linux-headers`
 - `grim`, `slurp`, `wl-clipboard` — screenshot pipeline
 - `cliphist` — clipboard history (paired with `wofi` via `SUPER + SHIFT + V`)
-- `papirus-icon-theme` — vector icons used by GTK apps and wofi (set in `theme/<flavor>/gtk-3.0.ini`)
+- `papirus-icon-theme` — vector icons used by GTK apps and wofi (set in `theme/gtk-3.0.ini`)
 - `catppuccin-cursors-mocha` (AUR) — cursor theme (`catppuccin-mocha-peach-cursors`), set in
   `hypr/modules/look.lua`, the GTK ini files and gsettings by `install.sh`
 - `qt6ct` — Qt6 palette from `theme/qt6ct-colors.conf` (`QT_QPA_PLATFORMTHEME=qt6ct` in `look.lua`)

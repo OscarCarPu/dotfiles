@@ -57,7 +57,7 @@ declare -A DOTFILES=(
     ["configs/pandoc/typst-boxes.lua"]="$HOME/.local/share/pandoc/filters/typst-boxes.lua"
     ["configs/fontconfig/fonts.conf"]="$HOME/.config/fontconfig/fonts.conf"
     ["configs/radian"]="$HOME/.config/radian"
-    ["theme/starship.toml"]="$HOME/.config/starship.toml"
+    ["configs/starship.toml"]="$HOME/.config/starship.toml"
 )
 
 # Files COPIED rather than symlinked, because the app rewrites them with
@@ -577,8 +577,6 @@ else
 fi
 
 echo "Symlinking user dotfiles..."
-# Some sources below are the active-theme links, which are not tracked.
-"$DOTFILES_DIR/hypr/scripts/theme.sh" init
 for src in "${!DOTFILES[@]}"; do
     link_file "$DOTFILES_DIR/$src" "${DOTFILES[$src]}"
 done
@@ -602,7 +600,9 @@ done
 # libadwaita ignores settings.ini for dark mode and GTK4 reads the cursor from
 # here too: both come from the gsettings the portal serves.
 echo "Applying GNOME interface settings..."
-"$DOTFILES_DIR/hypr/scripts/theme.sh" apply
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark
+gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
 gsettings set org.gnome.desktop.interface cursor-theme catppuccin-mocha-peach-cursors
 gsettings set org.gnome.desktop.interface cursor-size 24
 

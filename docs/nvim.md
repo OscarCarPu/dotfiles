@@ -1,6 +1,6 @@
 # Neovim Configuration
 
-Based on [NvChad v2.5](https://github.com/NvChad/NvChad) with the **oxocarbon** theme. Browse themes with `:Telescope themes`.
+Based on [NvChad v2.5](https://github.com/NvChad/NvChad) with the **chadracula** theme. Browse themes with `:Telescope themes`.
 
 ## Keybindings
 

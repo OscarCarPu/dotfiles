@@ -1,5 +1,5 @@
--- Hyprland colours from the active theme. Loaded by look.lua, and run again by
--- scripts/theme.sh (hyprctl eval) so a theme switch needs no full reload.
+-- Hyprland colours from theme/colors.css. Loaded by look.lua; can be run again
+-- with hyprctl eval to pick up a palette change without a full reload.
 
 package.loaded.palette = nil
 local p = require("palette")

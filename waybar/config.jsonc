@@ -132,7 +132,7 @@
         "tooltip": true,
         "on-click-middle": "pavucontrol"
     },
-    // Keyboard light, performance, touchpad and dark/light live in this menu.
+    // Keyboard light, performance and touchpad live in this menu.
     "custom/quick": {
         "format": "󰒓",
         "on-click-right": "~/.dotfiles/hypr/scripts/quick_menu.sh",

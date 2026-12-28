@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Quick settings menu (wofi): keyboard light, performance, touchpad, dark/light.
+# Quick settings menu (wofi): keyboard light, performance, touchpad.
 # Opened by right-clicking the waybar custom/quick icon.
 
 DIR="$(dirname "$(readlink -f "$0")")"
@@ -20,14 +20,12 @@ menu() {
 kbd="$("$DIR/kbd_light.sh" get)"
 perf="$(field power_profile.sh class)"
 pad="$(field touchpad.sh class)"
-theme="$("$DIR/theme.sh" get)"
 
 ROWS=$(
     # Empty on machines without a keyboard backlight.
     [ -n "$kbd" ] && entry "$(jq -r .icon <<< "$kbd")" "Keyboard light: $(jq -r .label <<< "$kbd")"
     entry "$(field power_profile.sh text)" "Performance: $perf"
     entry "$(field touchpad.sh text)" "Touchpad: $([ "$pad" = enabled ] && echo on || echo off)"
-    [ "$theme" = light ] && entry '󰖨' 'Theme: light' || entry '󰖔' 'Theme: dark'
 )
 
 CHOICE=$(menu "Settings" "$ROWS") || exit 0
@@ -45,5 +43,4 @@ case "${CHOICE##*  }" in
         "$DIR/kbd_light.sh" set "$LEVEL" ;;
     'Performance'*) "$DIR/power_profile.sh" toggle ;;
     'Touchpad'*)    "$DIR/touchpad.sh" toggle ;;
-    'Theme'*)       sleep 0.25; "$DIR/theme.sh" toggle ;;
 esac

@@ -161,16 +161,10 @@ Gotchas found during the port:
 
 ## Theme & visuals
 
-Dark is [Catppuccin Mocha](https://catppuccin.com/palette), light is
-[Gruvbox Light](https://github.com/morhetz/gruvbox); accent `peach` in both. Each flavor is a folder (`theme/mocha/`, `theme/gruvbox/`) with
-the same file names; `colors.css` holds the palette plus the semantic roles
-(`accent`, `accent-alt`, `danger`, `warning`, `success`).
-
-`hypr/scripts/theme.sh` (`toggle`, `set dark|light`) is the switch, also in the
-quick settings menu. It repoints untracked links `theme/<file>` at the chosen
-flavor, sets the gsettings the portal serves, and reloads Hyprland colours,
-waybar, kitty, swaync and every running nvim. The choice is kept in
-`~/.local/state/theme-mode`. Retheming means editing both flavor folders.
+[Dracula](https://draculatheme.com), accent `peach` (Dracula's orange).
+`theme/colors.css` holds the palette plus the semantic roles (`accent`,
+`accent-alt`, `danger`, `warning`, `success`). Retheming means editing it and
+its mirrors below.
 
 | Consumer | How it gets the palette |
 |---|---|
@@ -178,11 +172,12 @@ waybar, kitty, swaync and every running nvim. The choice is kept in
 | waybar, swaync | `@import url("../theme/colors.css")` + `theme/font.css` |
 | wofi | same, but **absolute** `file:///home/ocp/.config/theme/…` URLs: wofi loads CSS as a string, so relative imports resolve against the caller's cwd |
 | kitty | `include ../theme/kitty.conf` (mirror of the palette in kitty's format) |
-| bash prompt | starship, `configs/starship.toml` (one `[palettes.*]` per flavor; `theme.sh` generates `theme/starship.toml`) |
+| bash prompt | starship, `configs/starship.toml` (mirror) |
 | Qt6 apps | qt6ct (`QT_QPA_PLATFORMTHEME=qt6ct`) → `theme/qt6ct-colors.conf` (mirror) |
-| GTK | `theme/<flavor>/gtk-{3,4}.0.ini` and gsettings |
-| hyprlock | `theme/<flavor>/hyprlock.conf` |
-| nvim | NvChad `catppuccin` / `gruvbox_light`, picked by `nvim/lua/theme.lua` |
+| GTK | `theme/gtk-{3,4}.0.ini` and gsettings |
+| hyprlock | `theme/hyprlock.conf` (mirror) |
+| nvim | NvChad `chadracula`, set in `nvim/lua/chadrc.lua` |
+| Claude Code | `"theme": "auto"` in `claude/settings.json`: its own dark/light theme, following kitty's background live |
 
 `install.sh` links `theme/` to `~/.config/theme`, which is the path the app
 configs import from. `qt6ct.conf` is seeded, not linked (qt6ct rewrites it).
@@ -194,8 +189,7 @@ Shared conventions:
   GTK3 CSS has no variables, so it is applied by hand; `palette.lua` exposes
   it as `p.radius`.
 - **Quick settings** — right click on the bar's cog opens
-  `hypr/scripts/quick_menu.sh` (wofi): keyboard light, performance, touchpad,
-  dark/light.
+  `hypr/scripts/quick_menu.sh` (wofi): keyboard light, performance, touchpad.
 - **Waybar colour rule** — modules are neutral `surface0` pills with coloured
   text. A coloured *background* means "look at this" (DND, muted, battery
   low, disconnected) and nothing else uses one.
@@ -204,13 +198,12 @@ Shared conventions:
   kitty runs at `background_opacity 0.92` so windows show it too.
 - **Cursor** — `catppuccin-mocha-peach-cursors`, size 24: `hl.env` in
   `look.lua`, the GTK ini files, and the gsettings `install.sh` applies
-  (libadwaita reads dark mode and cursor only from there). Same in both flavors.
+  (libadwaita reads dark mode and cursor only from there).
 - **Power menu** — `wofi/power.css` imports the launcher style and swaps the
   border to `danger`.
 
 GTK apps (and wofi's icon column) follow `Papirus-Dark` via
-[`theme/mocha/gtk-3.0.ini`](../theme/mocha/gtk-3.0.ini) (`Papirus-Light` in light mode). Without
-that file GTK falls back to Adwaita's small bitmap icons and they look
+[`theme/gtk-3.0.ini`](../theme/gtk-3.0.ini). Without that file GTK falls back to Adwaita's small bitmap icons and they look
 pixelated inside wofi.
 
 ### Waybar lifecycle
@@ -460,7 +453,7 @@ To jump the sequence somewhere specific, write a 0-based index (`echo 42 >
 
 ## Launcher (Wofi)
 
-Themed to match waybar (Catppuccin Mocha + peach accent). Config and CSS
+Themed to match waybar (Dracula + peach accent). Config and CSS
 live in [`wofi/`](../wofi/). Triggered by `SUPER + R` (drun mode) and reused
 by the clipboard history binding below.
 
