@@ -18,9 +18,8 @@ from datetime import date, datetime, timedelta, timezone
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 TITULO = re.compile(r"data (platform |integration |infrastructure )?engineer|analytics engineer|\bdbt\b|\betl\b|"
-                    r"(software|backend|python) engineer.{0,12}data|data.{0,12}(backend|python) engineer|"
-                    r"back-?end|python (developer|engineer)|golang|\bgo (developer|engineer)|"
-                    r"(software|platform|integrations?) engineer", re.I)
+                    r"(software|backend|python) engineer.{0,12}(data|pipeline)|data.{0,12}(backend|python) engineer|"
+                    r"\brust\b", re.I)  # sin backend web, Go ni Django (decisión de Oscar, 2026-12-29)
 GEO = re.compile(r"spain|españa|europe|\beu\b|emea|\bcet\b|worldwide|anywhere|global|barcelona|madrid", re.I)
 
 desde = date.fromisoformat(sys.argv[1]) - timedelta(days=1)
@@ -84,7 +83,7 @@ def landing():
 
 
 def himalayas():
-    for q in ("data%20engineer", "analytics%20engineer", "backend%20engineer", "python%20engineer"):
+    for q in ("data%20engineer", "analytics%20engineer", "junior%20rust", "rust%20data%20engineer"):
         for pag in (1, 2, 3):  # la búsqueda pagina con page=; offset= se ignora y repite la página 1
             d = json.loads(baja(f"him_{q[:4]}_{pag}.json",
                                 f"https://himalayas.app/jobs/api/search?q={q}&country=Spain&sort=recent&page={pag}"))
@@ -99,18 +98,10 @@ def himalayas():
 
 
 def workable():
-    for q in ("data%20engineer", "analytics%20engineer", "dbt", "backend%20engineer", "python%20engineer"):
+    for q in ("data%20engineer", "analytics%20engineer", "dbt", "junior%20rust", "rust%20data%20engineer"):
         for j in json.loads(baja(f"wk_{q[:4]}.json",
                                  f"https://jobs.workable.com/api/v1/jobs?query={q}&location=Spain&workplace=remote"))["jobs"]:
             yield j["created"], j["company"]["title"], j["title"], "remote Spain", None, j["url"]
-
-
-def remoterocketship():
-    s = baja("rocketship.html", "https://www.remoterocketship.com/country/spain/jobs/data-engineer/")
-    d = json.loads(re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', s, re.S).group(1))
-    for j in d["props"]["pageProps"]["initialJobOpenings"]:
-        sal = (j.get("salaryRange") or {}).get("salaryHumanReadableText")
-        yield j["created_at"], (j.get("company") or {}).get("name"), j["roleTitle"], j.get("location") or "", sal, j.get("url")
 
 
 def tecnoempleo():
@@ -142,7 +133,7 @@ def weworkremotely():
 def wttj():
     """Welcome to the Jungle: el buscador de la web usa Algolia con una clave de solo búsqueda que viaja
     en la propia página (no hace falta login, JWT ni navegador). Oficinas en España y remoto total."""
-    for q in ("data engineer", "analytics engineer", "backend engineer", "python", "golang", "rust"):
+    for q in ("data engineer", "analytics engineer", "junior rust", "rust data engineer"):
         req = urllib.request.Request(
             "https://CSEKHVMS53-dsn.algolia.net/1/indexes/wttj_jobs_production_en/query",
             data=json.dumps({"query": q, "hitsPerPage": 100, "filters": "offices.country_code:ES AND remote:fulltime"}).encode(),
@@ -163,7 +154,7 @@ def linkedin():
     import time
     segundos = max(1, (date.today() - desde).days + 1) * 86400
     for lugar in ("Spain", "European Union"):
-        for q in ("data engineer", "analytics engineer", "backend engineer python", "golang developer"):
+        for q in ("data engineer", "analytics engineer", "junior rust", "rust data engineer"):
             for start in (0, 10):
                 url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?"
                        f"keywords={urllib.parse.quote(q)}&location={urllib.parse.quote(lugar)}&f_WT=2&f_TPR=r{segundos}&start={start}")
@@ -182,7 +173,7 @@ def linkedin():
 
 FUENTES = [("Himalayas", himalayas), ("Workable", workable), ("Remotive", remotive), ("RemoteOK", remoteok),
            ("Working Nomads", workingnomads), ("Arbeitnow", arbeitnow), ("Landing.jobs", landing),
-           ("Remote Rocketship", remoterocketship), ("Tecnoempleo", tecnoempleo),
+           ("Tecnoempleo", tecnoempleo),
            ("Welcome to the Jungle", wttj), ("LinkedIn", linkedin), ("Jobicy", jobicy),
            ("We Work Remotely", weworkremotely)]
 
