@@ -78,9 +78,9 @@
     },
     "network": {
         "interval": 2,
-        "format": "󰇚 {bandwidthDownBits} | 󰕒 {bandwidthUpBits}",
-        "format-wifi": "󰇚 {bandwidthDownBits} | 󰕒 {bandwidthUpBits}",
-        "format-ethernet": "󰇚 {bandwidthDownBits} | 󰕒 {bandwidthUpBits}",
+        "format": "󰇚 {bandwidthDownBytes} | 󰕒 {bandwidthUpBytes}",
+        "format-wifi": "󰇚 {bandwidthDownBytes} | 󰕒 {bandwidthUpBytes}",
+        "format-ethernet": "󰇚 {bandwidthDownBytes} | 󰕒 {bandwidthUpBytes}",
         "tooltip-format": "{ifname}: {ipaddr} via {gwaddr}",
         "format-linked": "{ifname} (No IP)",
         "format-disconnected": "Disconnected ⚠",
