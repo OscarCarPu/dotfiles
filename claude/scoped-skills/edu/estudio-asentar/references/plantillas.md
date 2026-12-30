@@ -20,6 +20,18 @@ Con el PDF cerrado, tras cada trozo; se dan juntas como guion del volcado y pala
 | Diseño / modelado | corregir un diseño con 2-3 fallos o hacer un mini-diseño desde un enunciado de 5 líneas | diseñar a partir de un caso breve; encontrar el defecto |
 | Conceptual / descriptivo | una pregunta de aplicación o comparación («¿cuándo X frente a Y?») | escenario → elegir y justificar; comparar; evaluar una afirmación |
 
+## Práctica graduada por subapartados (mates, estadística o código complejo)
+
+Tras la lectura y el paso activo, una página interactiva con ejercicios agrupados por subapartado del PDF (artefacto privado; si no hay herramienta, un HTML en la carpeta del tema).
+
+- **Progresión**: dentro de cada subapartado, de simple a complejo, alternando tres tipos con etiqueta: «comprensión» (qué significa, por qué, qué pasaría si, criticar una interpretación mala), «a mano» (pocos datos, con tabla) y «código» (comprobar lo de a mano con código propio y con la función del lenguaje).
+- **Datos**: los mismos en todos los subapartados, para que cada paso reutilice el anterior. En estadística, además, una salida de R para leer.
+- **Final**: un problema integrador con datos nuevos que lo junta todo; resuelto sin pistas, vale como el ejercicio sin pistas del pase.
+- **Pistas y solución ocultas**: las de la escalera, que se abren de una en una; la solución, con dos clics.
+- **Tamaño**: lo que quepa en las horas de práctica del bloque. Si va justo, el ejercicio más complejo de cada subapartado y el integrador; si acierta a la primera el complejo, se saltan los simples.
+- **Figura interactiva**: solo si el mecanismo sigue sin entenderse tras explicarlo.
+- **Corrección en el chat, de uno en uno**: manda su respuesta; en código, su predicción antes de ejecutar y el código pegado, no solo el resultado. Lo fallado va a Flojos con su subapartado.
+
 ## Preguntas de repaso
 
 Nunca la pregunta literal de antes: misma idea con caso, datos o formulación nuevos.

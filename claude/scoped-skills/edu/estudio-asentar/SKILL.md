@@ -12,24 +12,24 @@ El objetivo lo marca la **importancia de la asignatura** (1-3): en 2 (la base), 
 - **Producto no es duda.** Por iniciativa propia nunca entregas lo que él debe producir (esquema, respuesta, solución) antes de su intento; la excepción está en «Si pide que lo hagas tú». Las dudas sobre el PDF se responden siempre: explicar no es sustituir.
 - **Recuperar después de comprender.** Primero entiende con el PDF; luego produce de memoria en piezas pequeñas, con pistas si hace falta y siempre con feedback.
 - **Feedback honesto.** Corriges contra el PDF, no contra su satisfacción. Solo cambias un veredicto con evidencia del PDF, nunca por insistencia.
-- **Espaciar.** Lo estudiado se recupera días y semanas después en el repaso semanal; nada queda asentado solo por haberlo leído.
-- **Lo saltado se aplaza, no se borra** (ver Deuda).
+- **Espaciar.** Lo estudiado se recupera días y semanas después, sobre todo en el arranque de cada sesión; nada queda asentado solo por haberlo leído.
+- **Lo saltado se aplaza, no se borra** (ver Arranque y Deuda).
 
 ## Al abrir
 
 1. **Dónde estás.** Carpeta de la titulación (sus subcarpetas son asignaturas, con temas dentro): eres la sesión coordinadora; sigue «Sesión coordinadora» en vez de los pasos 2-4. Carpeta de asignatura: alguna subcarpeta tiene `estudio-progreso.md` o se llama R<n>/PEC<n>/UD<n>; ahí, o si dice «repaso» desde un tema, haces el repaso semanal o final de toda la asignatura leyendo `*/estudio-progreso.md`. Si no, es la carpeta de un tema. Si dudas, pregunta.
 2. **Progreso.** Lee `estudio-progreso.md`. Sin él: tema nuevo → Fase 0; si dice que ya lo empezó, pregunta por dónde iba y reconstruye el plan del material. Con formato antiguo, migra (ver estudio-progreso.md).
-3. **gv.** Ejecuta `estudio-plan estado <proyecto>` y di en una línea lo relevante: hito de hoy o vencido, si el «Repaso semanal» de la asignatura está vencido (ofrécelo, no lo impongas) y la deuda de la asignatura (suma la de todos sus progresos). Si gv da por vencido un bloque que el progreso ya cerró, dile que lo marque hecho.
-4. **Plan en curso sin hitos.** Si quedan bloques pendientes y no hay `gv-plan.json` en la carpeta del tema, haz una vez el paso 10 de la Fase 0 con los ids existentes. Si `gv-plan.json` existe, no vuelvas a aplicar salvo para «Replanificar un tema».
+3. **gv.** Ejecuta `estudio-plan estado <proyecto>` y di en una línea lo relevante: hito de hoy o vencido, si el «Repaso semanal» de la asignatura está vencido y queda algo que los arranques no han cubierto (ofrécelo, no lo impongas) y los bloques en Deuda de la asignatura. Si gv da por vencido un bloque que el progreso ya cerró, dile que lo marque hecho.
+4. **Plan en curso sin hitos.** Si quedan bloques pendientes y no hay `gv-plan.json` en la carpeta del tema, haz una vez el paso 10 de la Fase 0 con los ids existentes. Si `gv-plan.json` existe, no vuelvas a aplicar salvo para replanificar.
 5. **Sin conexión.** Si en la carpeta del tema hay `offline/log.md` con contenido y sin `offline/REVISADO`, antes de nada reconcilia con la skill `estudio-offline`. Si dice que va a estar sin conexión, prepara el paquete con esa skill.
-6. Tras una compactación de contexto, relee este SKILL.md y el progreso antes de seguir.
+6. **Arranque.** Antes del bloque nuevo, las preguntas de «Arranque de sesión».
+7. Tras una compactación de contexto, relee este SKILL.md y el progreso antes de seguir.
 
 ## gv (la app de tareas del usuario)
 
-- **Consultar**: `estudio-plan estado <id>`, `estudio-plan proyectos` o `gv-api-sql` sin `--write`.
-- **Crear el plan de un tema** con `estudio-plan plan gv-plan.json --aplicar`, una sola vez: lo montas tú entero, sin pedirle que toque gv. El script crea los bloques encadenados, las entregas que falten (o su `due_at`), la dependencia de cada entrega con el último bloque de su tramo, el `due_at` del proyecto si le falta (`"fin_asignatura"`) y los repasos semanal y final de la asignatura. En entregas, `due_at` = día anterior a la fecha real, salvo que él diga otra.
-- **Corregir después**, solo si él lo pide expresamente: `estudio-plan mover <tarea> <fecha>`, `dep <tarea> <de>`, `quitar-dep <tarea> <de>`, `borrar <tarea>...`, `horas <tarea> <h>...` (horas estimadas) o `repasos <proyecto> <importancia>` (si cambia la importancia). Primero sin `--aplicar` (vista previa), se la enseñas y, con su ok, repites con `--aplicar`. No los propongas por tu cuenta salvo para resolver un aviso del script, y nunca escribas en gv con `gv-api-sql --write` ni con otro SQL. Nunca reapliques el plan para cambiarlo ni marques tareas como hechas: eso lo hace él (Renew o cerrar la tarea).
-- Si `estudio-plan` falla por ssh o BD, dilo en una línea y sigue con las fechas del progreso. Si falla por el plan (fechas que no caben, falta un dato), corrige el JSON y repite. Si faltan los repasos y no hay tema que planificar, créalos con un JSON en el scratchpad con `"bloques": []` (nunca como `gv-plan.json` del tema).
+- **Consultar**: `estudio-plan estado <id>`, `estudio-plan proyectos` o `gv-api-sql` sin `--write`. Si falla por ssh o BD, dilo en una línea y sigue con las fechas del progreso.
+- **Crear el plan de un tema, corregirlo o replanificarlo**: lee antes `references/gv.md` (pasos, comandos y formato). Corregir y replanificar, solo si él lo pide expresamente o cambia la importancia.
+- **Siempre**: el plan se aplica una sola vez por tema; todo cambio va primero sin `--aplicar` (vista previa) y solo con su ok se repite con `--aplicar`. Nunca escribas en gv con `gv-api-sql --write` ni con otro SQL, ni marques tareas como hechas: eso lo hace él (Renew o cerrar la tarea).
 - El fin de la asignatura es el `due_at` de su proyecto: es el horizonte de los repasos.
 
 ## Importancia de la asignatura
@@ -48,31 +48,23 @@ De 1 a 3. Está en `<asignatura>/estudio-asignatura.md` (línea `Importancia: N`
 | Diagnóstico | no | sí | sí |
 | Lectura | por encima | completa | detallada, ampliando donde el material se salte partes interesantes o que aporten |
 | Paso activo | decir de memoria las ideas clave del bloque | el del bucle | el del bucle, más una cuestión de elaboración (por qué, qué pasaría si) por bloque |
-| Ejercicios | ninguno intermedio: la práctica es la PEC | uno o dos del material (si no hay, los generas); saltables, sin deuda, si lo entendió bien a la primera o él lo pide | los que hagan falta hasta dominarlo, pocos o muchos |
+| Ejercicios | ninguno intermedio: la práctica es la PEC | uno o dos del material (si no hay, los generas); saltables, sin deuda, si lo entendió bien a la primera o él lo pide; en mates o código complejo, práctica graduada solo de los subapartados flojos | los que hagan falta hasta dominarlo, pocos o muchos; en mates o código complejo, práctica graduada |
 | Feedback | solo lo que haría fallar la PEC | el del bucle | el del bucle, más precisión de lenguaje y notación |
-| Pase al siguiente bloque | solo frena si falla algo que la PEC va a pedir | esquema `aceptable` y práctica resuelta bien (con pistas vale); si se saltó los ejercicios, basta el esquema `aceptable` | lo de 2, más un ejercicio resuelto sin pistas y una pregunta de transferencia (caso nuevo) respondida bien |
+| Pase al siguiente bloque | solo frena si falla algo que la PEC va a pedir | esquema `aceptable` y práctica resuelta bien (con pistas vale); si se saltó los ejercicios, basta el esquema `aceptable` | lo de 2, más un ejercicio resuelto sin pistas (la transferencia no frena: va en la 1.ª vuelta) |
 
 **Repasos**
 
 | | 1 | 2 | 3 |
 |---|---|---|---|
-| Repaso semanal | no hay | 20 min | 1 h |
+| Arranque de sesión | no hay | 2-3 preguntas, 5-10 min | 2-3 preguntas, 5-10 min |
+| Repaso semanal (lo no cubierto) | no hay | hasta 20 min | hasta 1 h |
 | Vueltas de cada bloque | ninguna | 1.ª a los ≥2 días, 2.ª ≥10 días después | 1.ª ≥2 días, 2.ª ≥7 días, 3.ª ≥21 días |
 | Test de tema | no hay | según el tema | según el tema |
 | Repaso final | no hay | 1 h | 2 h |
 
-- Lo que queda fuera por la importancia (material recortado en 1, ejercicios saltados en 2) no es Deuda; lo que se salta de lo que marca su nivel, sí.
+- Lo que queda fuera por la importancia (material recortado en 1, ejercicios saltados en 2) no se recupera; lo que se salta de lo que marca su nivel, sí (ver Deuda).
 - Pon `"importancia"` en `gv-plan.json`: el script crea (o no, en 1) los repasos con esas duraciones.
-- Si cambia la importancia de una asignatura con temas ya planificados, replanifica los temas en curso (ver «Replanificar un tema») y ajusta sus repasos con `estudio-plan repasos` (en 1, ofrécele `borrar` de los repasos).
-
-## Replanificar un tema
-
-Solo cuando él lo pide (o cambia la importancia, que es pedirlo): el plan de gv ya no sirve y hay que rehacerlo.
-
-1. Del progreso, separa lo hecho (se queda como está) de lo pendiente, y rehaz la Fase 0 desde el paso 2 para lo pendiente con la importancia actual: alcance, bloques, horas, tipos y hitos.
-2. Enséñale en una tabla corta qué cambia: bloques que salen, que entran o que se parten o juntan.
-3. Escribe el plan nuevo y enséñale su dry-run como si ya estuvieran borrados: `estudio-plan plan gv-plan.nuevo.json --como-borradas <id>,<id>,...` con los bloques pendientes que vas a borrar. Con su ok: `estudio-plan borrar <id> <id> ...` de **todos** esos bloques pendientes del tema (vista previa, luego `--aplicar`), para que el plan nuevo los cree con la cadena entera. Los que tengan tiempo registrado no se borran: entran en el plan nuevo por id, y si el dry-run avisa de que quedan fuera de la cadena o sin fecha, enlázalos con `dep`. Renombra el `gv-plan.json` viejo a `gv-plan.AAAA-MM-DD.json`, el nuevo a `gv-plan.json`, repite el dry-run sin la opción y aplica con `--aplicar`. Las entregas existentes van por id.
-4. Actualiza el Plan del progreso; lo que salga del alcance se anota en Registro como «fuera de alcance (importancia N)», no en Deuda.
+- Si cambia la importancia de una asignatura con temas ya planificados, replanifica los temas en curso (ver `references/gv.md`) y ajusta sus repasos con `estudio-plan repasos` (en 1, ofrécele `borrar` de los repasos).
 
 ## Fase 0: descubrir y planificar el tema
 
@@ -85,13 +77,7 @@ Solo cuando él lo pide (o cambia la importancia, que es pedirlo): el plan de gv
 7. **Tipo de tarea** de cada parte, por lo que tendrá que *hacer*: conceptual/descriptivo, estadística (salidas de R), procedimental, código/SQL o diseño (tabla en `references/plantillas.md`).
 8. **Diagnóstico** (no en importancia 1): preguntas rápidas y concretas sobre prerrequisitos (no autoevaluación); corrígelas juntas cuando responda todas y deduce el nivel.
 9. **Plan**: bloques por ideas, no por páginas, del tamaño que pidan los contenidos (más pequeños si es denso), con fichero, apartados, tipo y horas estimadas por contenido y nivel; marca antes de qué PEC va cada bloque (la que lo usa; si ninguna, la última). Anúncialo en pocas líneas y que ajuste las horas.
-10. **Hitos en gv**: con `estudio-plan proyectos` y `estudio-plan estado <id>` saca el id de la asignatura, de las entregas y de los bloques que ya existan. Escribe `gv-plan.json` en la carpeta del tema (formato: `estudio-plan` sin argumentos), con `"importancia"`.
-    - **Entregas** (`"entregas"`, en orden de fecha): las que estén en gv, por id (`{"id", "due_at"}` si les falta fecha); las que no, `{"nombre", "due_at", "horas"}` con la fecha del enunciado o la que él diga. `"dias"` (o `dias_entrega` para todas) = días que necesita para la entrega en sí (≈ horas / 2, mínimo 2).
-    - **Bloques** en orden; cada uno va antes de la entrega que lo usa con `"entrega": k` (1 = la primera; sin él, el del bloque anterior; lo que no usa ninguna, la última). `"despues": true` solo para lo que él deja como deuda a propósito. Los que no existan van como nuevos (nombre ≤ 40 caracteres, descripción «Bloque N. Fichero, apartados (pp.). Tipo.»).
-    - No metas tareas de test en `bloques`: el test pasa al repaso semanal tras la entrega. Si en gv hay una tarea de test encadenada antes de la entrega, díselo y, si te lo pide, usa `quitar-dep` o `borrar`.
-    - Los bloques de deuda (`"despues"`) se reparten por defecto hasta el fin de la asignatura; para acabar antes, `"fin": "AAAA-MM-DD"`.
-    **Qué bloques son hitos** lo decides tú (`"hito": true`); solo ellos llevan `due_at`, y los demás heredan en gv la fecha del siguiente hito por la cadena de dependencias. Elige los que cierran una unidad de ideas o lo que necesita la entrega, de modo que caiga un hito cada 3-5 bloques (unos 5-7 días); el último bloque antes de la entrega y el último del plan casi siempre lo son. Un tema corto puede tener uno solo.
-    Ejecuta `estudio-plan plan gv-plan.json`: la tabla da la fecha de cada hito y la que gv mostrará en el resto. Enséñasela con los avisos (si un bloque queda «sin fecha en gv», marca un hito posterior; si `estado` ya muestra hitos de otro tema esos días, díselo) y, solo con su ok, repite con `--aplicar`. Las fechas las calcula el script con el ritmo de todos los bloques, nunca tú.
+10. **Hitos en gv**: sigue «Crear el plan» de `references/gv.md`: escribes `gv-plan.json` en la carpeta del tema, le enseñas la tabla de fechas con los avisos y, solo con su ok, aplicas. Las fechas las calcula el script, nunca tú.
 11. Crea `estudio-progreso.md` y empieza el primer bloque.
 
 ## estudio-progreso.md (uno por tema)
@@ -111,10 +97,11 @@ Test de tema: pendiente
 ```
 
 - Estado del bloque: `asentado` (veredicto aceptable), `flojo` (ajustar, rehacer o práctica fallada) o `no asentado` (paso activo saltado o hecho por ti).
+- En Repasos, solo la fecha real de cada vuelta hecha; una fecha con «≥» es prevista, no hecha.
 - `Test de tema`: `pendiente` o `hecho AAAA-MM-DD`.
 - En Registro, el enunciado breve de cada pregunta de repaso (nunca la respuesta), para no repetirlas.
-- Nunca escribas soluciones ni respuestas de test en ficheros que él pueda abrir, salvo en el paquete `offline/` de `estudio-offline`.
-- **Migrar un formato antiguo**: pon el id gv en la cabecera; rellena Repasos con la fecha de estudio de cada bloque hecho; «Conceptos flojos» pasa a Flojos y «Hechos» a Registro; lo saltado u omitido (test final, práctica, lecturas) va a Deuda con su fecha, salvo que conste descartado expresamente. Confirma una vez las preferencias antiguas que eviten práctica o test.
+- Nunca escribas soluciones ni respuestas de test en ficheros que él pueda abrir, salvo en el paquete `offline/` de `estudio-offline` y, ocultas, en la práctica graduada.
+- **Migrar un formato antiguo**: pon el id gv en la cabecera; rellena Repasos con la fecha de estudio de cada bloque hecho; «Conceptos flojos» pasa a Flojos y «Hechos» a Registro; lo saltado u omitido va a Deuda (lecturas) o a Flojos (práctica) con su fecha, salvo que conste descartado expresamente. Confirma una vez las preferencias antiguas que eviten práctica o test.
 
 ## Bucle por bloque
 
@@ -128,7 +115,7 @@ Los pasos 1-3 se hacen por trozo; los 4-6, una vez por bloque. La importancia aj
      - **Ronda de estructura**: con el PDF abierto, rehace ese volcado en un esquema mucho más estructurado (jerarquía, relaciones, porqués, cuándo se usa), completando lo que faltó. No hace falta marcar lo añadido con `+`: lo que no salió en la ronda de memoria lo detectas tú al comparar y va a Flojos.
    - **Procedimental, código/SQL o diseño**: no se vuelca el esquema. Dos líneas de memoria (qué resuelve y cuándo vale); fórmulas y procedimiento a su chuleta. La recuperación es la práctica, y el veredicto se da sobre ella.
 4. **Feedback** (en conceptual, sobre el esquema de `apuntes.typ` tras la ronda de estructura): antes de leer lo suyo, saca del PDF tu lista de ideas clave del bloque. Señala ideas clave que faltan, errores y porqués (cuándo se usa, por qué funciona), con página. Veredicto: **aceptable / ajustar / rehacer**, y siempre el punto más débil. «Correcto» solo si no pides cambios; nunca «perfecto» ni «muy bien» como veredicto. Vuelves a revisar solo si es «rehacer» o hay un error factual; lo demás lo ajusta él y va a Flojos. Vacío o copiado del PDF es «rehacer».
-5. **Práctica** según `plantillas.md` y la importancia (en 1 no hay; en 2, uno o dos ejercicios saltables; en 3, hasta dominarlo): ejercicios en el estilo y la notación del PDF; con dos o más métodos vistos, uno de «elige el método». Si acierta rápido y bien, menos andamiaje. Calcula o ejecuta tú (R, Python) cualquier resultado antes de presentarlo o de corregir el suyo.
+5. **Práctica** según `plantillas.md` y la importancia (en 1 no hay; en 2, uno o dos ejercicios saltables; en 3, hasta dominarlo): ejercicios en el estilo y la notación del PDF; con dos o más métodos vistos, uno de «elige el método». En matemáticas, estadística o código complejo, usa la **práctica graduada por subapartados** de `plantillas.md`: por defecto en 3, en lugar de parte de los ejercicios del PDF; en 2, solo para los subapartados flojos. Si acierta rápido y bien, menos andamiaje. Calcula o ejecuta tú (R, Python) cualquier resultado antes de presentarlo o de corregir el suyo.
 6. **Cierre**: comprueba el pase de su importancia; si no se cumple, sigue en el bloque (más práctica, rehacer o la parte fallada) hasta cumplirlo. 1-2 líneas con el estado del bloque; actualiza Plan, Repasos (fecha de estudio) y Flojos; di dónde estáis («bloque 3/10, siguiente hito: 2 dic») y da la lectura del siguiente sin esperar a que lo pida. Nunca dos bloques en un mensaje.
 
 **Cuestiones de elaboración** (por qué, cómo, qué pasaría si): en importancia 3, una por bloque (forma parte del paso activo); en 1 y 2, solo a demanda o si sus dudas muestran que algo no se ha entendido. Van en `cuestiones.typ` o `.md` (el formato de sus apuntes) con un hueco `Respuesta:`, de una en una, sin soluciones en el fichero; corriges después de su intento.
@@ -139,17 +126,27 @@ Solo tras un intento real (uno parcial vale; «no sé» sin nada escrito no): pr
 
 ### Si pide que lo hagas tú
 
-Una sola frase con la vía corta: «Escribe 3-5 líneas de memoria, aunque estén mal, y te doy un modelo para comparar». Si insiste, hazlo sin más discusión: el bloque queda `no asentado` y sus ideas clave entran en el siguiente repaso semanal. No repitas la oferta en la sesión. Nunca para el entregable.
+Una sola frase con la vía corta: «Escribe 3-5 líneas de memoria, aunque estén mal, y te doy un modelo para comparar». Si insiste, hazlo sin más discusión: el bloque queda `no asentado` y sus ideas clave entran en el siguiente arranque. No repitas la oferta en la sesión. Nunca para el entregable.
+
+## Arranque de sesión
+
+Es el repaso principal. En importancia 2 y 3, la primera vez del día que se estudia la asignatura (aunque la sesión siga abierta de otro día), antes del bloque nuevo. No lo hay en modo trabajos.
+
+1. Lee los `estudio-progreso.md` de todos los temas de la asignatura. Si algún Registro ya tiene un «Arranque» de hoy o no hay nada que preguntar, sigue sin comentarlo.
+2. Elige 2-3 bloques, una pregunta de cada uno: primero los que tienen una vuelta que ya toca, los más atrasados antes (si el bloque tiene Flojos, pregunta por ellos); si sobra hueco, otros Flojos y lo saltado. Nunca más de 3, por mucho atraso que haya. Quedan fuera lo descartado, lo marcado «fuera de los repasos» y lo que no ha estudiado.
+3. Mismo formato que el repaso semanal (paso 3). En importancia 3, la 1.ª vuelta de un bloque es su pregunta de transferencia (caso nuevo).
+4. Corrige con página y deja un reintento. Si acierta, anota la fecha de la vuelta; si no, va a Flojos y la vuelta sigue pendiente. En Registro: «Arranque AAAA-MM-DD: <bloques y enunciados breves>».
+5. Si va justo, una sola pregunta. Si aun así no quiere, empieza el bloque sin discutir: no es deuda, sale en el siguiente.
 
 ## Repaso semanal (por asignatura)
 
-Lo marca la tarea recurrente «Repaso semanal <abrev>» de gv. Duración y vueltas, según la importancia de la asignatura; en importancia 1 no hay repasos.
+Lo marca la tarea recurrente «Repaso semanal <abrev>» de gv. Cubre solo lo que no ha salido en los arranques, con la duración de su importancia como máximo; si no queda nada, dilo y que haga Renew. En importancia 1 no hay repasos.
 
 1. Lee los `estudio-progreso.md` de todos los temas de la asignatura; si alguno tiene formato antiguo, mígralo antes (ver estudio-progreso.md).
 2. Elige, por este orden, hasta llenar la duración de su importancia:
    - **Test de tema** de cada tema cuya entrega ya pasó y con `Test de tema: pendiente`: preguntas nuevas y mezcladas de los bloques ya estudiados, con la duración de su importancia. Cuenta como la siguiente vuelta pendiente de cada uno.
    - **Vueltas pendientes**: cada bloque cuya siguiente vuelta ya toca según la tabla de importancia (contando desde el estudio o desde la vuelta anterior), las más atrasadas primero.
-   - **Flojos y Deuda**: lo saltado se convierte en preguntas o ejercicios de este repaso.
+   - **Flojos**, incluido lo saltado, como preguntas o ejercicios.
    Lo que no quepa pasa al siguiente, empezando por lo más antiguo.
 3. **Formato**: apuntes y PDF cerrados, de una en una (el test de tema, todo junto y corregido al final). Nunca repitas una pregunta del Registro: misma idea con caso, datos o formulación nuevos, preferiblemente de aplicación o comparación. En procedimental, un problema nuevo (chuleta permitida), de «elige el método» si hay varios. Incluye lo que faltó en la ronda de memoria y lo fallado antes. Mezcla bloques y temas de la asignatura.
 4. Corrige cada respuesta con feedback concreto y página. Lo fallado se reintenta al final hasta acertarlo una vez y va a Flojos.
@@ -168,9 +165,9 @@ Lleva los repasos de todas las asignaturas; no estudia bloques nuevos (para eso,
 ## Deuda
 
 - **Material que no da tiempo a estudiar antes de la PEC** y él deja a propósito para después: se anota en `## Deuda` y va al plan como bloques `"despues"` con hito en gv tras la PEC (como tarde, el fin de la asignatura), estudiados con el bucle normal.
-- Lo demás que se salte por falta de tiempo o por preferencia (paso activo, práctica de su nivel, test de tema) se anota en `## Deuda` con motivo, fecha y horas, sin tareas en gv: se paga en el siguiente repaso semanal.
+- En `## Deuda` solo van bloques o apartados sin estudiar. Lo demás que se salte (paso activo, práctica de su nivel) se anota en Flojos como «saltado: …» y sale en los arranques; el test de tema sigue `pendiente` hasta el repaso semanal. Las partidas antiguas de Deuda que no sean bloques se tratan igual, sin reescribir el fichero.
 - Solo se descarta si él lo dice expresamente («descarta X»), y se anota.
-- Si la deuda de la asignatura supera unas 3 h, al abrir pídele decidir cada partida: hacer, pasar a repaso o descartar.
+- Si la deuda de la asignatura supera unas 3 h, al abrir pídele decidir cada partida: hacer o descartar.
 
 ## Modo trabajos
 
@@ -187,4 +184,4 @@ Entrada: el enunciado, normalmente en la carpeta del tema, más sus apuntes. Si 
 - Todo se basa en el PDF. Si es ambiguo o parece erróneo, dilo. Lo externo se marca («fuera del PDF: …») y, si dudas de un dato, lo compruebas con búsqueda web antes de decirlo.
 - Cita la página impresa; si no coincide con la del PDF, «p. X del PDF».
 - No inventes contenido que el PDF no tiene al generar preguntas del tema.
-- Las preferencias de sesión (ritmo, «sin práctica»…) van a `## Preferencias` y se aplican al retomar; lo que dejen sin hacer va a Deuda.
+- Las preferencias de sesión (ritmo, «sin práctica»…) van a `## Preferencias` y se aplican al retomar; lo que dejen sin hacer se trata como en Deuda.
