@@ -45,7 +45,7 @@ declare -A DOTFILES=(
     ["claude/skills"]="$HOME/.claude/skills"
     # Folder-scoped skills: each dir is the whole .claude/skills of its folder
     ["claude/scoped-skills/CV"]="$HOME/docs/personal/CV/.claude/skills"
-    ["claude/scoped-skills/carrera"]="$HOME/docs/personal/carrera/.claude/skills"
+    ["claude/scoped-skills/vida"]="$HOME/docs/personal/vida/.claude/skills"
     ["claude/scoped-skills/edu"]="$HOME/edu/.claude/skills"
     ["claude/scoped-skills/punteiros"]="$HOME/docs/plasteiros/punteiros/.claude/skills"
     ["claude/settings.json"]="$HOME/.claude/settings.json"

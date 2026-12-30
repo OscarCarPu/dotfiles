@@ -11,7 +11,7 @@ Esta skill **solo busca y apunta**. No adapta el CV, no escribe cartas y no apli
 
 ## 0. Antes de buscar
 
-0. **Pausa hasta el 2027-01-01** (decidida por Oscar el 2026-11-05 para prepararse). Si hoy es antes de esa fecha, no busques: contesta en una línea que la búsqueda está en pausa hasta el 2027-01-01. Solo se busca si Oscar lo pide explícitamente sabiendo que está en pausa.
+0. **Solo escáner, sin fecha de fin** (decidido por Oscar el 2026-12-31). Todavía no aplica a nada: se busca para saber qué piden las ofertas. En el resumen, di primero qué tecnologías, años y requisitos se repiten, y no propongas aplicar a ninguna.
 0. **Comprueba que han pasado 72 h (3 días)** desde la última búsqueda, antes de leer nada más: `python3 .claude/skills/buscar-ofertas/scripts/puede_buscar.py ofertas_vistas.md`. Si escribe `ESPERA` (sale con 1), **para aquí**: no busques, no leas fuentes y no toques ningún archivo. Contesta solo con una línea que diga cuándo fue la última búsqueda y a partir de qué hora se puede hacer la siguiente. La única excepción es que Oscar pida explícitamente forzarla ("fuerza la búsqueda", "aunque no hayan pasado 72 h").
 1. Lee `CLAUDE.md` (perfil, bandas de salario y qué no exagerar), `aplicaciones.md` y `ofertas_vistas.md`.
 2. Mira `Última búsqueda` en `ofertas_vistas.md` (formato `AAAA-MM-DD HH:MM`). Busca solo lo publicado desde esa fecha, con un día de margen. Si es la primera vez (`—`), busca los últimos 30 días.
