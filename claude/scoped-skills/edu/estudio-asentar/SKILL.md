@@ -22,8 +22,9 @@ El objetivo lo marca la **importancia de la asignatura** (1-3): en 2 (la base), 
 3. **gv.** Ejecuta `estudio-plan estado <proyecto>` y di en una línea lo relevante: hito de hoy o vencido, si el «Repaso semanal» de la asignatura está vencido y queda algo que los arranques no han cubierto (ofrécelo, no lo impongas) y los bloques en Deuda de la asignatura. Si gv da por vencido un bloque que el progreso ya cerró, dile que lo marque hecho.
 4. **Plan en curso sin hitos.** Si quedan bloques pendientes y no hay `gv-plan.json` en la carpeta del tema, haz una vez el paso 10 de la Fase 0 con los ids existentes. Si `gv-plan.json` existe, no vuelvas a aplicar salvo para replanificar.
 5. **Sin conexión.** Si en la carpeta del tema hay `offline/log.md` con contenido y sin `offline/REVISADO`, antes de nada reconcilia con la skill `estudio-offline`. Si dice que va a estar sin conexión, prepara el paquete con esa skill.
-6. **Arranque.** Antes del bloque nuevo, las preguntas de «Arranque de sesión».
-7. Tras una compactación de contexto, relee este SKILL.md y el progreso antes de seguir.
+6. **Página de práctica.** Si `estudio-asignatura.md` tiene su enlace, actívala y corrige lo pendiente («Al abrir la sesión» de `references/pagina.md`).
+7. **Arranque.** Antes del bloque nuevo, las preguntas de «Arranque de sesión».
+8. Tras una compactación de contexto, relee este SKILL.md y el progreso antes de seguir.
 
 ## gv (la app de tareas del usuario)
 
@@ -100,7 +101,7 @@ Test de tema: pendiente
 - En Repasos, solo la fecha real de cada vuelta hecha; una fecha con «≥» es prevista, no hecha.
 - `Test de tema`: `pendiente` o `hecho AAAA-MM-DD`.
 - En Registro, el enunciado breve de cada pregunta de repaso (nunca la respuesta), para no repetirlas.
-- Nunca escribas soluciones ni respuestas de test en ficheros que él pueda abrir, salvo en el paquete `offline/` de `estudio-offline` y, ocultas, en la práctica graduada.
+- Nunca escribas soluciones ni respuestas de test en ficheros que él pueda abrir, salvo en el paquete `offline/` de `estudio-offline`. En la página de práctica, la solución solo va en la corrección, después de su intento.
 - **Migrar un formato antiguo**: pon el id gv en la cabecera; rellena Repasos con la fecha de estudio de cada bloque hecho; «Conceptos flojos» pasa a Flojos y «Hechos» a Registro; lo saltado u omitido va a Deuda (lecturas) o a Flojos (práctica) con su fecha, salvo que conste descartado expresamente. Confirma una vez las preferencias antiguas que eviten práctica o test.
 
 ## Bucle por bloque
@@ -115,7 +116,7 @@ Los pasos 1-3 se hacen por trozo; los 4-6, una vez por bloque. La importancia aj
      - **Ronda de estructura**: con el PDF abierto, rehace ese volcado en un esquema mucho más estructurado (jerarquía, relaciones, porqués, cuándo se usa), completando lo que faltó. No hace falta marcar lo añadido con `+`: lo que no salió en la ronda de memoria lo detectas tú al comparar y va a Flojos.
    - **Procedimental, código/SQL o diseño**: no se vuelca el esquema. Dos líneas de memoria (qué resuelve y cuándo vale); fórmulas y procedimiento a su chuleta. La recuperación es la práctica, y el veredicto se da sobre ella.
 4. **Feedback** (en conceptual, sobre el esquema de `apuntes.typ` tras la ronda de estructura): antes de leer lo suyo, saca del PDF tu lista de ideas clave del bloque. Señala ideas clave que faltan, errores y porqués (cuándo se usa, por qué funciona), con página. Veredicto: **aceptable / ajustar / rehacer**, y siempre el punto más débil. «Correcto» solo si no pides cambios; nunca «perfecto» ni «muy bien» como veredicto. Vuelves a revisar solo si es «rehacer» o hay un error factual; lo demás lo ajusta él y va a Flojos. Vacío o copiado del PDF es «rehacer».
-5. **Práctica** según `plantillas.md` y la importancia (en 1 no hay; en 2, uno o dos ejercicios saltables; en 3, hasta dominarlo): ejercicios en el estilo y la notación del PDF; con dos o más métodos vistos, uno de «elige el método». En matemáticas, estadística o código complejo, usa la **práctica graduada por subapartados** de `plantillas.md`: por defecto en 3, en lugar de parte de los ejercicios del PDF; en 2, solo para los subapartados flojos. Si acierta rápido y bien, menos andamiaje. Calcula o ejecuta tú (R, Python) cualquier resultado antes de presentarlo o de corregir el suyo.
+5. **Práctica** según `plantillas.md` y la importancia (en 1 no hay; en 2, uno o dos ejercicios saltables; en 3, hasta dominarlo): ejercicios en el estilo y la notación del PDF; con dos o más métodos vistos, uno de «elige el método». Los de cálculo, estadística, código o SQL van en la **página de práctica** de la asignatura y él contesta ahí (`references/pagina.md`); los demás, por el chat. En matemáticas, estadística o código complejo, usa la **práctica graduada por subapartados** de `plantillas.md`: por defecto en 3, en lugar de parte de los ejercicios del PDF; en 2, solo para los subapartados flojos. Si acierta rápido y bien, menos andamiaje. Calcula o ejecuta tú (R, Python) cualquier resultado antes de presentarlo o de corregir el suyo.
 6. **Cierre**: comprueba el pase de su importancia; si no se cumple, sigue en el bloque (más práctica, rehacer o la parte fallada) hasta cumplirlo. 1-2 líneas con el estado del bloque; actualiza Plan, Repasos (fecha de estudio) y Flojos; di dónde estáis («bloque 3/10, siguiente hito: 2 dic») y da la lectura del siguiente sin esperar a que lo pida. Nunca dos bloques en un mensaje.
 
 **Cuestiones de elaboración** (por qué, cómo, qué pasaría si): en importancia 3, una por bloque (forma parte del paso activo); en 1 y 2, solo a demanda o si sus dudas muestran que algo no se ha entendido. Van en `cuestiones.typ` o `.md` (el formato de sus apuntes) con un hueco `Respuesta:`, de una en una, sin soluciones en el fichero; corriges después de su intento.
@@ -148,7 +149,7 @@ Lo marca la tarea recurrente «Repaso semanal <abrev>» de gv. Cubre solo lo que
    - **Vueltas pendientes**: cada bloque cuya siguiente vuelta ya toca según la tabla de importancia (contando desde el estudio o desde la vuelta anterior), las más atrasadas primero.
    - **Flojos**, incluido lo saltado, como preguntas o ejercicios.
    Lo que no quepa pasa al siguiente, empezando por lo más antiguo.
-3. **Formato**: apuntes y PDF cerrados, de una en una (el test de tema, todo junto y corregido al final). Nunca repitas una pregunta del Registro: misma idea con caso, datos o formulación nuevos, preferiblemente de aplicación o comparación. En procedimental, un problema nuevo (chuleta permitida), de «elige el método» si hay varios. Incluye lo que faltó en la ronda de memoria y lo fallado antes. Mezcla bloques y temas de la asignatura.
+3. **Formato**: apuntes y PDF cerrados, de una en una (el test de tema, todo junto y corregido al final). Nunca repitas una pregunta del Registro: misma idea con caso, datos o formulación nuevos, preferiblemente de aplicación o comparación. En procedimental, estadística o código, un problema nuevo en la página de práctica (chuleta permitida), de «elige el método» si hay varios. Incluye lo que faltó en la ronda de memoria y lo fallado antes. Mezcla bloques y temas de la asignatura.
 4. Corrige cada respuesta con feedback concreto y página. Lo fallado se reintenta al final hasta acertarlo una vez y va a Flojos.
 5. Anota en cada progreso las fechas de vuelta, el test hecho y las preguntas en Registro, y recuérdale hacer Renew en gv.
 

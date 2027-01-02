@@ -22,15 +22,16 @@ Con el PDF cerrado, tras cada trozo; se dan juntas como guion del volcado y pala
 
 ## Práctica graduada por subapartados (mates, estadística o código complejo)
 
-Tras la lectura y el paso activo, una página interactiva con ejercicios agrupados por subapartado del PDF (artefacto privado; si no hay herramienta, un HTML en la carpeta del tema).
+Tras la lectura y el paso activo, ejercicios agrupados por subapartado del PDF en la página de práctica de la asignatura, donde él contesta (`references/pagina.md`). Sin herramienta de artefactos, por el chat.
 
 - **Progresión**: dentro de cada subapartado, de simple a complejo, alternando tres tipos con etiqueta: «comprensión» (qué significa, por qué, qué pasaría si, criticar una interpretación mala), «a mano» (pocos datos, con tabla) y «código» (comprobar lo de a mano con código propio y con la función del lenguaje).
 - **Datos**: los mismos en todos los subapartados, para que cada paso reutilice el anterior. En estadística, además, una salida de R para leer.
 - **Final**: un problema integrador con datos nuevos que lo junta todo; resuelto sin pistas, vale como el ejercicio sin pistas del pase.
-- **Pistas y solución ocultas**: las de la escalera, que se abren de una en una; la solución, con dos clics.
+- **Pistas y solución**: las pistas de la escalera van en la página y se abren de una en una tras un intento escrito; la solución se añade al corregir, nunca antes.
+- **Repetición**: lo fallado se reintenta en la página; si sigue mal, vuelve como variante (mismo tipo, datos nuevos), ese día o en un arranque, hasta que salga. En importancia 3, también lo resuelto con pistas. No frena el pase: si no cabe, va a Flojos.
 - **Tamaño**: lo que quepa en las horas de práctica del bloque. Si va justo, el ejercicio más complejo de cada subapartado y el integrador; si acierta a la primera el complejo, se saltan los simples.
-- **Figura interactiva**: solo si el mecanismo sigue sin entenderse tras explicarlo.
-- **Corrección en el chat, de uno en uno**: manda su respuesta; en código, su predicción antes de ejecutar y el código pegado, no solo el resultado. Lo fallado va a Flojos con su subapartado.
+- **Figura interactiva** (en un artefacto aparte): solo si el mecanismo sigue sin entenderse tras explicarlo.
+- **Corrección en la página, de uno en uno**: pulsa «Listo» en cada ejercicio. En código, la predicción antes de ejecutar y el código tienen su propio campo. Lo fallado va a Flojos con su subapartado.
 
 ## Preguntas de repaso
 

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Práctica de {{ASIGNATURA}}</title>
+<meta name="claude:search" content="Cuaderno de práctica de {{ASIGNATURA}}: ejercicios por bloque, hueco para contestar con texto y fórmulas en Typst, código o fotos, pistas que se abren tras un intento y corrección de Claude bajo cada respuesta. Se pulsa «Listo» en cada ejercicio. Aspecto de cuaderno cuadriculado, con tinta azul para las respuestas y la corrección en verde o rojo. También: hoja de ejercicios, cuaderno de problemas.">
+<!--
+DATOS DE LA PÁGINA (para Claude Code)
+
+La página es fija; los ejercicios y las correcciones son documentos de su base de datos.
+Se usan con db_list, db_get y db_write (slug de este artefacto). No hace falta republicar.
+
+ejercicios/<id>   los escribe Claude. <id>: 6 letras minúsculas o cifras al azar, sin guiones.
+  bloque      "425 · VA discretas, esperanza y varianza" (igual en todos los del bloque)
+  sub         subapartado del PDF, corto
+  orden       número; de 10 en 10. Una variante lleva el de su original + 1
+  tipo        "comprensión" | "a mano" | "código" | "elige el método" | "integrador"
+  enunciado   texto
+  pistas      lista de textos: pregunta guía, pista del método, siguiente paso
+  variante_de id del original (solo en variantes)
+  creado      fecha y hora ISO
+  archivado   true para quitarlo de la vista
+  La página puede leer todo el documento: no metas en él la solución ni el resultado.
+
+intentos/<id>-<n>   los escribe la página. Claude solo los lee.
+  estado "borrador" | "listo"; texto; prediccion y codigo (tipo "código"); fotos (ids para
+  read_asset); pistas (cuántas ha abierto); enviado
+  Las fórmulas de texto y prediccion están en Typst ($…$). Las fotos son opcionales: no las pidas
+  en el enunciado, porque necesita el móvil para hacerlas.
+
+correcciones/<id>-<n>   los escribe Claude, con el mismo <id>-<n> que el intento.
+  veredicto   "bien" | "casi" | "mal"
+  texto       dónde se rompe el razonamiento, con la página del PDF, y el punto más débil
+  reintentar  true abre otro intento del mismo ejercicio
+  solucion    solo si ya no va a reintentar
+  creado      fecha y hora ISO
+
+Formato de enunciados, pistas y correcciones: párrafos, **negrita**, `código`, bloques con ```, listas con - o 1.,
+tablas con |, fórmulas TeX entre $…$ y $$…$$.
+
+Cómo se usa (crear, añadir ejercicios, corregir): references/pagina.md de la skill estudio-asentar.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12141b);--ink:light-dark(#16181f,#eceef4);--mute:light-dark(#5b6070,#a3a9ba);--rule:light-dark(#d6dae6,#2e3342);--band:light-dark(#1b3db4,#18286b);--pen:light-dark(#1b3db4,#a9bcff);--red:light-dark(#c4162f,#ff8591);--redbg:light-dark(#fff3f3,#2a161b);--ok:light-dark(#0b7040,#74dba0);--okbg:light-dark(#edf9f2,#12271c);--grid:light-dark(#e4eaf8,#1e2433);--field:light-dark(#fff,#181b25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+header{background:var(--band);color:#fff;padding-block:clamp(20px,3vw,36px)}
+h1{font-weight:800;font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 16px}
+h2{font-weight:800;font-size:21px;line-height:1.2;margin:0 0 6px}
+h3{font-weight:600;font-size:16px;margin:0 0 6px}
+.fila{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;max-width:100%;padding:8px 12px;border-radius:6px;border:1px solid #ffffff88;background:var(--band);color:#fff}
+#cuad{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:18px}
+#cuad p{margin:0 0 6px;font-size:14px;color:#dfe6ff}
+#cuad div div{display:flex;flex-wrap:wrap}
+#cuad button{width:46px;height:46px;margin:0 -1px -1px 0;padding:0;border:1px solid #ffffff99;border-radius:0;background:transparent;color:#fff;font:600 16px Figtree,system-ui,sans-serif;position:relative}
+#cuad button[data-e=bien]{background:#fff;color:#1b3db4}
+#cuad button[data-e=mal],#cuad button[data-e=otra]{background:#c4162f}
+#cuad button[data-e=listo]{background:#ffffff3d}
+#cuad button[data-e=borrador]::after{content:"";position:absolute;right:6px;bottom:6px;width:7px;height:7px;border-radius:50%;background:#fff}
+#cuad button[aria-current=true]{outline:3px solid #ffd84d;outline-offset:-1px;z-index:1}
+#aviso{margin:0;padding-block:12px;border-bottom:1px solid var(--rule)}
+main{padding-block:clamp(22px,3vw,40px)}
+#ej{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(22px,3vw,48px);align-items:start}
+@media(max-width:880px){#ej{grid-template-columns:minmax(0,1fr)}}
+.meta{color:var(--mute);margin:0 0 14px;font-size:15px}
+.txt{overflow-wrap:break-word}
+#enun{font:18px/1.6 "Source Serif 4",Georgia,serif;max-width:68ch}
+.txt p{margin:0 0 .8em}.txt p:last-child{margin-bottom:0}.txt ul,.txt ol{margin:0 0 .8em;padding-left:1.4em}
+.txt pre{background:light-dark(#f2f4fa,#1b1f2b);padding:12px 14px;border-radius:6px;font-size:14.5px;line-height:1.45;overflow-x:auto}
+.scroll{overflow-x:auto;overflow-y:hidden}
+table{border-collapse:collapse;margin:0 0 .8em;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--rule);padding:6px 12px;text-align:right}th:first-child,td:first-child{text-align:left}
+#pis{margin-top:24px;padding-top:18px;border-top:1px solid var(--rule)}
+#pis ol{margin:0 0 12px;padding-left:1.4em}
+.nota{color:var(--mute);font-size:15px;margin:6px 0 0}
+.hoja{border:1px solid var(--rule);border-radius:8px;padding:clamp(14px,2vw,22px);background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,var(--bg)}
+.hoja label.c{display:block;font-weight:600;margin:0 0 6px}
+textarea{display:block;width:100%;min-height:150px;field-sizing:content;resize:vertical;margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--field);color:var(--pen);font:17px/1.6 Figtree,system-ui,sans-serif}
+#pred{min-height:72px}#cod{font:15.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+#ayuda{margin:-6px 0 14px}.mal{color:var(--red);text-decoration:underline wavy}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--field);color:var(--ink);font:600 16px Figtree,system-ui,sans-serif;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--pen)}
+button:disabled{opacity:.55;cursor:default}
+button.p{background:var(--band);border-color:var(--band);color:#fff}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+:is(button,textarea,select,summary):focus-visible,.btn:focus-within{outline:3px solid light-dark(#e0a800,#ffd84d);outline-offset:2px}
+.azul{color:var(--pen)}
+#prev{background:var(--field);border:1px dashed var(--rule);border-radius:6px;padding:10px 14px;margin-bottom:14px}
+.fotos{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+figure{margin:0;width:min(100%,190px)}figure img{display:block;width:100%;border:1px solid var(--rule);border-radius:6px;background:#fff}
+.ver figure{width:100%}
+figure button{margin-top:6px}
+#est{margin:10px 0 0;min-height:1.5em;color:var(--mute);font-size:15px}
+.corr{margin-top:20px;padding:clamp(14px,2vw,22px);background:var(--redbg);border-radius:8px}
+.corr h2{color:var(--red)}
+.corr.ok{background:var(--okbg)}.corr.ok h2{color:var(--ok)}
+.corr h3{margin-top:16px}
+details{margin-top:20px;border-top:1px solid var(--rule);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#vacio{max-width:60ch;font-size:18px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Práctica de {{ASIGNATURA}}</h1>
+<div class="fila" id="barra" hidden><select id="bloque" aria-label="Bloque"></select><span id="res"></span></div>
+<div id="cuad"></div>
+</div></header>
+<p id="aviso" class="in" role="alert" hidden></p>
+<main class="in">
+<div id="vacio"><p id="vtxt">Cargando los ejercicios…</p></div>
+<article id="ej" hidden>
+  <section>
+    <h2 id="tit"></h2>
+    <p class="meta" id="meta"></p>
+    <div id="enun" class="txt"></div>
+    <div id="pis"><h3>Pistas</h3><ol id="plis"></ol><button id="pbtn" type="button"></button><p class="nota" id="pnota"></p></div>
+  </section>
+  <section>
+    <div class="hoja">
+      <div id="campos">
+        <div id="solocod"><label class="c" for="pred">Predicción antes de ejecutar</label><textarea id="pred" data-f="prediccion"></textarea>
+        <label class="c" for="cod">Código</label><textarea id="cod" data-f="codigo" spellcheck="false" autocapitalize="off"></textarea></div>
+        <label class="c" for="resp" id="lresp">Tu respuesta</label>
+        <textarea id="resp" data-f="texto" aria-describedby="ayuda" spellcheck="false"></textarea>
+        <p class="nota" id="ayuda">Fórmulas en Typst: <code>$sum_i x_i p(x_i)$</code>, o con espacios junto a los <code>$</code> para ponerlas en su propia línea.</p>
+        <div id="prev" class="txt azul" hidden></div>
+        <div id="fotos" class="fotos"></div>
+      </div>
+      <div id="ver" class="ver" hidden></div>
+      <div class="fila">
+        <button id="listo" class="p" type="button">Listo</button>
+        <label class="btn" id="lfoto">Añadir foto<input type="file" id="foto" accept="image/*" multiple></label>
+        <button id="avisar" type="button" hidden>Avisar a Claude</button>
+        <button id="seguir" type="button" hidden>Seguir editando</button>
+      </div>
+      <p id="est" role="status"></p>
+    </div>
+    <div id="corr" class="corr" hidden></div>
+    <p id="potro" hidden><button id="otro" class="p" type="button">Nuevo intento</button></p>
+    <details id="antes" hidden><summary>Intentos anteriores</summary><div id="alis"></div></details>
+  </section>
+</article>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tex2typst@0.6.2/dist/tex2typst.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tex=(s,d)=>{try{return katex.renderToString(s,{displayMode:d,throwOnError:false})}catch(e){return '<code>'+esc(s)+'</code>'}};
+
+/* Typst → TeX: arregla antes lo que tex2typst convierte mal o no conoce. */
+const cierra=(s,i)=>{let n=0,q=false;for(;i<s.length;i++){const c=s[i];if(c==='\\'){i++;continue}if(c==='"')q=!q;else if(!q){if(c==='(')n++;else if(c===')'&&!--n)return i}}return -1};
+const BARI={abs:['bar.v','bar.v'],norm:['bar.v.double','bar.v.double'],floor:['floor.l','floor.r'],ceil:['ceil.l','ceil.r']};
+const typ=src=>{
+  const txt=[];let s=src.trim();
+  s=s.replace(/"((?:[^"\\]|\\.)*)"/g,(m,t,i)=>{
+    const a=s.slice(0,i),b=s.slice(i+m.length);if(/delim:\s*$/.test(a))return m;
+    if(/[^\W\d]/.test(t)){if(/[\w)\]|"'}]\s+$/.test(a))t=' '+t;if(/^\s+[\w(\[|"{‖]/.test(b))t+=' '}
+    return '"\u0003'+(txt.push(t)-1)+'\u0004"'});
+  s=s.replace(/\\,/g,()=>'"\u0003'+(txt.push(',')-1)+'\u0004"').replace(/\\\//g,' slash ').replace(/~/g,' tilde.op ');
+  const at='((?:\\w+|\\([^()]*\\)))!(?!=)';
+  s=s.replace(new RegExp('/\\s*'+at,'g'),'/ ($1!)').replace(new RegExp(at+'\\s*/','g'),'($1!) /').replace(/(\s)\|(?=\s)/g,'$1mid');
+  for(const f in BARI){const r=new RegExp('(?<![\\w.])'+f+'\\(');let m;while((m=r.exec(s))){const i=m.index+f.length,j=cierra(s,i);if(j<0)break;s=s.slice(0,m.index)+'\u0005'+f+'\u0006'+s.slice(i+1,j)+'\u0007'+f+'\u0006'+s.slice(j+1)}}
+  s=s.replace(/\u0005(\w+)\u0006/g,(_,f)=>' '+BARI[f][0]+' ').replace(/\u0007(\w+)\u0006/g,(_,f)=>' '+BARI[f][1]+' ');
+  return typst2tex(s).replace(/\u0003(\d+)\u0004/g,(_,i)=>txt[i].replace(/\\(.)/g,'$1').replace(/[\\{}$&#^_%~]/g,c=>({'\\':'\\textbackslash ','^':'\\textasciicircum ','~':'\\textasciitilde '}[c]||'\\'+c)));
+};
+const typst=(s,d)=>{try{return katex.renderToString(typ(s),{displayMode:d,throwOnError:true,macros:{'\\slash':'/'}})}catch(e){return '<code class="mal">$'+esc(s)+'$</code>'}};
+
+/* Texto con formato: todo se escapa; solo se añaden etiquetas propias y fórmulas de KaTeX.
+   ty: las fórmulas vienen en Typst (respuestas); si no, en TeX (enunciados y correcciones). */
+const md=(src,ty)=>{
+  const keep=[],k=h=>'\u0001'+(keep.push(h)-1)+'\u0002';
+  let s=String(src??'').replace(/[\u0001\u0002\r]/g,'');
+  s=s.replace(/```[\w-]*\n?([\s\S]*?)```/g,(_,c)=>'\n\n'+k('<pre><code>'+esc(c.replace(/\n$/,''))+'</code></pre>')+'\n\n');
+  s=s.replace(/`([^`\n]+)`/g,(_,c)=>k('<code>'+esc(c)+'</code>'));
+  if(ty)s=s.replace(/\$([^$]+)\$/g,(_,a)=>/^\s[\s\S]*\s$/.test(a)?'\n\n'+k('<div class="scroll">'+typst(a,true)+'</div>')+'\n\n':k(typst(a,false)));
+  else s=s.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g,(_,a,b)=>'\n\n'+k('<div class="scroll">'+tex(a??b,true)+'</div>')+'\n\n');
+  if(!ty)s=s.replace(/\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g,(_,a,b)=>k(tex(a??b,false)));
+  s=esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
+  const g=[];
+  for(const l of s.split('\n')){
+    const t=l.trim();
+    const q=!t?'':/^- /.test(t)?'ul':/^\d+\. /.test(t)?'ol':/^\|.*\|$/.test(t)?'t':'p';
+    const u=g[g.length-1];
+    if(u&&u.q===q)u.l.push(t);else g.push({q,l:[t]});
+  }
+  return g.map(({q,l})=>{
+    if(!q)return '';
+    if(q==='ul')return '<ul>'+l.map(x=>'<li>'+x.slice(2)+'</li>').join('')+'</ul>';
+    if(q==='ol')return `<ol start="${parseInt(l[0])}">`+l.map(x=>'<li>'+x.replace(/^\d+\. /,'')+'</li>').join('')+'</ol>';
+    if(q==='t'){const r=l.filter(x=>!/^\|[\s:|-]+\|$/.test(x)).map(x=>x.slice(1,-1).split('|').map(c=>c.trim()));
+      return '<div class="scroll"><table>'+r.map((c,i)=>'<tr>'+c.map(v=>i?`<td>${v}</td>`:`<th>${v}</th>`).join('')+'</tr>').join('')+'</table></div>'}
+    const m=l.length===1&&/^\u0001(\d+)\u0002$/.exec(l[0]);
+    return m&&/^<(pre|div)/.test(keep[m[1]])?l[0]:'<p>'+l.join('<br>')+'</p>';
+  }).join('').replace(/\u0001(\d+)\u0002/g,(_,i)=>keep[i]);
+};
+
+const S={ejercicios:{},intentos:{},correcciones:{}},vivo={},visto={};
+const pend={},vuelo={},reloj={},creados=new Set();
+let db=null,as=null,cm=null,cur=null,key=null,hilo=null,nota={};
+const ESTADO={nuevo:'sin empezar',borrador:'a medias',listo:'por corregir',bien:'bien',otra:'para reintentar',mal:'con fallos'};
+const VER={bien:'Bien',casi:'Casi',mal:'Con fallos'};
+const LS='practica-borrador-'+document.title;
+const guarda=()=>{try{const o={};for(const k in vuelo)o[k]=vuelo[k].d;for(const k in pend)o[k]={...o[k],...pend[k]};localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
+const aviso=t=>{$('aviso').textContent=t||'';$('aviso').hidden=!t};
+const pon=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+
+/* ---- datos ---- */
+const lista=()=>Object.entries(S.ejercicios).map(([id,e])=>({...e,id})).filter(e=>!e.archivado).sort((a,b)=>(a.orden??0)-(b.orden??0)||String(a.creado).localeCompare(String(b.creado)));
+const nums=id=>{const r=new Set();for(const o of [S.intentos,pend,vuelo])for(const k in o){const i=k.lastIndexOf('-');if(k.slice(0,i)===id)r.add(+k.slice(i+1))}return [...r].sort((a,b)=>a-b)};
+const vista=k=>{const a={...S.intentos[k],...vuelo[k]?.d,...pend[k]};return Object.keys(a).length?a:null};
+const ultimo=id=>nums(id).pop()||1;
+const abiertas=id=>Math.max(0,...nums(id).map(n=>+vista(id+'-'+n)?.pistas||0));
+const estado=id=>{const k=id+'-'+ultimo(id),a=vista(k),c=S.correcciones[k];
+  if(!a)return 'nuevo';if(c&&a.estado==='listo')return c.veredicto==='bien'?'bien':c.reintentar?'otra':'mal';
+  return a.estado==='listo'?'listo':'borrador'};
+const fotosDe=a=>(Array.isArray(a?.fotos)?a.fotos:[]).filter(f=>/^[\w-]+$/.test(f));
+const escrito=a=>!!a&&((String(a.texto||'')+String(a.codigo||'')).trim().length>=15||fotosDe(a).length>0);
+
+/* ---- guardar: una escritura cada vez por intento, solo los campos cambiados ---- */
+const cambia=(k,p,ya)=>{pend[k]={...pend[k],...p};guarda();clearTimeout(reloj[k]);if(!ya)reloj[k]=setTimeout(()=>sube(k),900)};
+const sube=async k=>{
+  clearTimeout(reloj[k]);
+  while(vuelo[k])await vuelo[k].p.catch(()=>{});
+  const p=pend[k];if(!p)return true;
+  delete pend[k];
+  const i=k.lastIndexOf('-'),hay=!!S.intentos[k]||creados.has(k);
+  const d=hay?p:{ejercicio:k.slice(0,i),n:+k.slice(i+1),estado:'borrador',texto:'',prediccion:'',codigo:'',fotos:[],pistas:0,creado:new Date().toISOString(),...p};
+  const ref=db.doc('intentos/'+k),f={d,p:hay?ref.update(d):ref.set(d)};vuelo[k]=f;
+  try{await f.p;creados.add(k);S.intentos[k]={...S.intentos[k],...d};delete vuelo[k];guarda();if(k===key&&!pend[k]&&d.estado!=='listo')di('Guardado');return true}
+  catch(e){delete vuelo[k];pend[k]={...p,...pend[k]};guarda();di('No se ha podido guardar. Lo escrito sigue en este navegador; se reintenta al seguir escribiendo.');return false}
+};
+const di=t=>{nota={k:key,t};$('est').textContent=t};
+
+/* ---- pintar ---- */
+const fotosHtml=(l,q)=>l.map((f,i)=>`<figure><img src="/_blob/${f}" alt="Foto ${i+1} de la respuesta">${q?`<button type="button" data-q="${f}">Quitar</button>`:''}</figure>`).join('');
+const respHtml=a=>[['prediccion','Predicción'],['codigo','Código'],['texto','']].filter(([f])=>String(a[f]||'').trim()).map(([f,t])=>(t?`<h3>${t}</h3>`:a.codigo?'<h3>Resultado y explicación</h3>':'')+(f==='codigo'?`<div class="txt azul"><pre><code>${esc(a[f])}</code></pre></div>`:`<div class="txt azul">${md(a[f],true)}</div>`)).join('')+`<div class="fotos">${fotosHtml(fotosDe(a))}</div>`;
+const corrClase=c=>c.veredicto==='bien'?'corr ok':'corr';
+const corrHtml=c=>`<h2>${VER[c.veredicto]||'Corregido'}</h2><div class="txt">${md(c.texto)}</div>`+(c.solucion?`<h3>Solución</h3><div class="txt">${md(c.solucion)}</div>`:'');
+
+const pinta=()=>{
+  if(!(visto.ejercicios&&visto.intentos&&visto.correcciones))return;
+  const L=lista();
+  const hay=L.length>0;
+  $('vacio').hidden=hay;$('ej').hidden=!hay;$('barra').hidden=!hay;
+  if(!hay){pon($('cuad'),'');if(vivo.ejercicios)$('vtxt').textContent='Todavía no hay ejercicios. Cuando termines la lectura de un bloque, Claude los pone aquí y aparecen solos.';return}
+  const B={};for(const e of L){const b=String(e.bloque||'Sin bloque');B[b]=Math.max(B[b]||0,Date.parse(e.creado)||0)}
+  const bl=Object.keys(B).sort((a,b)=>B[b]-B[a]);
+  if(!S.ejercicios[cur]||S.ejercicios[cur].archivado){
+    const h=/^#e-(\w+)$/.exec(location.hash)?.[1];
+    cur=(L.find(e=>e.id===h)||L.find(e=>String(e.bloque||'Sin bloque')===bl[0]&&estado(e.id)!=='bien')||L.find(e=>String(e.bloque||'Sin bloque')===bl[0])).id;
+  }
+  const e=L.find(x=>x.id===cur),be=String(e.bloque||'Sin bloque'),D=L.filter(x=>String(x.bloque||'Sin bloque')===be);
+  pon($('bloque'),bl.map(b=>`<option>${esc(b)}</option>`).join(''));$('bloque').value=be;
+  let c=0;const num={};
+  for(const x of D)if(!x.variante_de||!S.ejercicios[x.variante_de])num[x.id]=String(++c);
+  const nom=x=>num[x.id]??=(S.ejercicios[x.variante_de]&&num[x.variante_de]||'?')+'′';
+  const G=[];for(const x of D){const u=G[G.length-1],s=String(x.sub||'');if(u&&u.s===s)u.l.push(x);else G.push({s,l:[x]})}
+  const foco=document.activeElement?.dataset?.id;
+  pon($('cuad'),G.map(g=>`<div><p>${esc(g.s)}</p><div>${g.l.map(x=>{const q=estado(x.id);return `<button type="button" data-id="${esc(x.id)}" data-e="${q}" aria-current="${x.id===cur}" aria-label="Ejercicio ${esc(nom(x))}, ${ESTADO[q]}" title="${ESTADO[q]}">${esc(nom(x))}</button>`}).join('')}</div></div>`).join(''));
+  if(foco&&document.activeElement===document.body)document.querySelector(`#cuad [data-id="${CSS.escape(foco)}"]`)?.focus();
+  const q=D.map(x=>estado(x.id)),cu=s=>q.filter(x=>x===s).length;
+  $('res').textContent=`${cu('bien')} de ${D.length} bien`+(cu('listo')?` · ${cu('listo')} por corregir`:'')+(cu('otra')?` · ${cu('otra')} para reintentar`:'');
+  pintaEj(e,nom(e));
+};
+
+const pintaEj=(e,nombre)=>{
+  const n=ultimo(e.id),k=e.id+'-'+n,a=vista(k),c=S.correcciones[k],fijo=a?.estado==='listo',cod=e.tipo==='código',otro=key!==k;
+  key=k;
+  $('tit').textContent='Ejercicio '+nombre;
+  $('meta').textContent=[e.sub,e.tipo,e.variante_de?'variante con datos nuevos':'',n>1?'intento '+n:''].filter(Boolean).join(' · ');
+  pon($('enun'),md(e.enunciado));
+  $('solocod').hidden=!cod;$('lresp').textContent=cod?'Resultado y explicación':'Tu respuesta';
+  $('campos').hidden=fijo;$('ver').hidden=!fijo;
+  if(fijo)pon($('ver'),respHtml(a));
+  for(const t of document.querySelectorAll('#campos textarea')){
+    const f=t.dataset.f,v=String(a?.[f]??'');
+    t.disabled=!vivo.intentos;
+    if(otro||(document.activeElement!==t&&pend[k]?.[f]===undefined))if(t.value!==v)t.value=v;
+  }
+  pon($('fotos'),fotosHtml(fotosDe(a),true));
+  const ps=Array.isArray(e.pistas)?e.pistas:[],ab=Math.min(abiertas(e.id),ps.length);
+  $('pis').hidden=!ps.length;
+  pon($('plis'),ps.slice(0,ab).map(p=>`<li><div class="txt">${md(p)}</div></li>`).join(''));
+  $('pbtn').hidden=fijo||ab>=ps.length;$('pbtn').textContent=`Abrir pista ${ab+1} de ${ps.length}`;
+  $('pbtn').disabled=!escrito(a);
+  $('pnota').textContent=fijo||ab>=ps.length?(ab>=ps.length?'No hay más pistas.':ab?'':'No has abierto ninguna.'):escrito(a)?'':'Se abren cuando hayas escrito un intento, aunque sea parcial.';
+  const pv=/\$[^$]+\$|```/.test($('resp').value);
+  $('prev').hidden=!pv;if(pv){const h=md($('resp').value,true);pon($('prev'),h+(h.includes('class="mal"')?'<p class="nota">La fórmula marcada está incompleta o no la sé mostrar. Claude la lee igual.</p>':''))}
+  $('listo').hidden=fijo;$('listo').disabled=!vivo.intentos||!(String(a?.texto||'')+String(a?.codigo||'')).trim()&&!fotosDe(a).length;
+  $('lfoto').hidden=fijo||!as;
+  $('seguir').hidden=!fijo||!!c;$('avisar').hidden=!fijo||!!c||!(nota.k===k&&nota.av);
+  if(c&&fijo)$('est').textContent='';
+  else if(nota.k!==k)$('est').textContent=fijo?'Guardado, pendiente de corregir.':'';
+  $('corr').hidden=!(c&&fijo);if(c&&fijo){$('corr').className=corrClase(c);pon($('corr'),corrHtml(c))}
+  $('potro').hidden=!(c&&fijo&&c.reintentar);
+  const A=nums(e.id).filter(x=>x<n).reverse();
+  $('antes').hidden=!A.length;
+  pon($('alis'),A.map(x=>{const q=e.id+'-'+x,r=S.correcciones[q];return `<h3>Intento ${x}</h3>${respHtml(vista(q)||{})}${r?`<div class="${corrClase(r)}">${corrHtml(r)}</div>`:''}`}).join(''));
+};
+
+/* ---- avisar a Claude ---- */
+const avisa=async()=>{
+  const k=key,i=k.lastIndexOf('-'),e=S.ejercicios[k.slice(0,i)];
+  const no=t=>{nota={k,t,av:true};if(k===key){$('est').textContent=t;pinta()}};
+  if(!cm)return no('Guardado. Desde aquí no puedo avisar a Claude: di «listo» en la terminal.');
+  let p;try{p=await cm.canSendToClaude()}catch(x){p='off'}
+  if(p!=='available')return no('Guardado. Ahora no hay ninguna sesión de Claude escuchando: se corrige al abrir la del tema, o di «listo» en la terminal.');
+  const text=`Listo para corregir: ejercicio ${k.slice(0,i)}, intento ${k.slice(i+1)} (${e?.bloque||''}). Está en intentos/${k}; la corrección va en correcciones/${k}.`;
+  const nuevo=async()=>{const r=await cm.sendToClaude({anchor:await cm.anchorFor(document.querySelector('h1')),text});hilo=r.threadId;db.doc('config/hilo').set({threadId:hilo}).catch(()=>{})};
+  try{
+    if(hilo){try{await cm.sendToClaude({threadId:hilo,text})}catch(x){if(!['not_found','reply_limit','invalid'].includes(x?.code))throw x;await nuevo()}}
+    else await nuevo();
+    nota={k,t:'Enviado a Claude. La corrección aparecerá aquí.'};if(k===key){$('est').textContent=nota.t;pinta()}
+  }catch(x){no(x?.code==='consent_required'?'Guardado, pero sin avisar: falta tu permiso para que la página envíe comentarios.':'Guardado, pero el aviso no ha salido ('+(x?.code||'error')+'). Reinténtalo o di «listo» en la terminal.')}
+};
+
+/* ---- fotos ---- */
+const reduce=async f=>{
+  const b=await createImageBitmap(f,{imageOrientation:'from-image'});let m=1900,r;
+  for(const q of [.85,.75,.65,.55]){
+    const z=Math.min(1,m/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*z);c.height=Math.round(b.height*z);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
+    r=await new Promise(s=>c.toBlob(s,'image/jpeg',q));if(r&&r.size<700e3)return r;m*=.85;
+  }
+  return r;
+};
+const subeFotos=async fs=>{
+  const k=key;if(!as||!vivo.intentos)return;
+  for(const f of fs){
+    di('Subiendo la foto…');
+    try{const r=await as.upload(await reduce(f),{type:'image/jpeg'});cambia(k,{fotos:[...fotosDe(vista(k)),r.id]},true);await sube(k);pinta()}
+    catch(x){di('No se ha podido subir la foto ('+(x?.code||'formato no compatible')+').')}
+  }
+};
+
+/* ---- eventos ---- */
+$('campos').addEventListener('input',v=>{const f=v.target.dataset.f;if(!f)return;cambia(key,{[f]:v.target.value});if(nota.k===key)nota={k:key,t:''};$('est').textContent='';pinta()});
+$('campos').addEventListener('paste',v=>{const f=[...(v.clipboardData?.files||[])].filter(x=>x.type.startsWith('image/'));if(f.length&&as){v.preventDefault();subeFotos(f)}});
+$('foto').addEventListener('change',v=>{const f=[...v.target.files];v.target.value='';subeFotos(f)});
+$('fotos').addEventListener('click',async v=>{const q=v.target.dataset.q;if(!q)return;const k=key;cambia(k,{fotos:fotosDe(vista(k)).filter(x=>x!==q)},true);pinta();if(await sube(k))as?.delete(q).catch(()=>{})});
+$('pbtn').addEventListener('click',()=>{cambia(key,{pistas:abiertas(cur)+1},true);sube(key);pinta()});
+$('listo').addEventListener('click',async()=>{
+  const k=key;$('listo').disabled=true;cambia(k,{estado:'listo',enviado:new Date().toISOString()},true);
+  if(!await sube(k)){pend[k]&&(pend[k].estado='borrador');guarda();pinta();return}
+  nota={k,t:'Guardado. Avisando a Claude…'};$('est').textContent=nota.t;pinta();avisa();
+});
+$('avisar').addEventListener('click',avisa);
+$('seguir').addEventListener('click',()=>{cambia(key,{estado:'borrador'},true);sube(key);nota={};pinta();$('resp').focus()});
+$('otro').addEventListener('click',()=>{const a=vista(key)||{},k=cur+'-'+(ultimo(cur)+1);cambia(k,{texto:a.texto||'',codigo:a.codigo||'',prediccion:a.prediccion||''},true);sube(k);pinta();$('resp').focus()});
+const ve=id=>{if(id===cur)return;if(key)sube(key);cur=id;try{history.replaceState(null,'','#e-'+id)}catch(e){}pinta()};
+$('cuad').addEventListener('click',v=>{const b=v.target.closest('button');if(b)ve(b.dataset.id)});
+$('bloque').addEventListener('change',v=>{const L=lista().filter(e=>String(e.bloque||'Sin bloque')===v.target.value);const e=L.find(x=>estado(x.id)!=='bien')||L[0];if(e)ve(e.id)});
+addEventListener('hashchange',()=>{const h=/^#e-(\w+)$/.exec(location.hash)?.[1];if(h&&S.ejercicios[h])ve(h)});
+addEventListener('pagehide',()=>{if(db&&key&&pend[key])sube(key)});
+
+/* ---- arranque ---- */
+(async()=>{
+  const t=setTimeout(()=>aviso('Los datos tardan en llegar. Sigo intentándolo; lo que se ve puede estar desactualizado.'),10000);
+  db=await window.claude?.use('db').catch(()=>null);
+  if(!db){clearTimeout(t);$('vtxt').textContent='No puedo abrir los ejercicios en esta vista. Abre la página en claude.ai con tu cuenta.';return}
+  for(const c of ['ejercicios','intentos','correcciones'])db.collection(c).onSnapshot(s=>{
+    S[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));visto[c]=true;
+    if(!s.metadata.fromCache&&!vivo[c]){vivo[c]=true;
+      if(c==='intentos'){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in o)if(S.intentos[k]?.estado!=='listo'){pend[k]={...o[k],...pend[k]};sube(k)}}catch(e){}}
+      if(vivo.ejercicios&&vivo.intentos&&vivo.correcciones){clearTimeout(t);aviso('')}}
+    pinta();
+  },()=>{clearTimeout(t);aviso('Se ha perdido la conexión con los datos. Recarga la página; lo escrito sigue en este navegador.')});
+  db.doc('config/hilo').get().then(s=>{if(s.exists)hilo=s.data().threadId||null}).catch(()=>{});
+  window.claude.use('assets').then(x=>{as=x;pinta()}).catch(()=>{});
+  window.claude.use('comments').then(x=>{cm=x}).catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
